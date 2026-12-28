@@ -23,7 +23,13 @@ export const KalenderPendidikanForm = ({ kalender, onChange }: KalenderPendidika
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [isLoadModalOpen, setIsLoadModalOpen] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState("");
+  const [jpInput, setJpInput] = useState(String(kalender.jpPerMinggu));
+  const [mingguInputs, setMingguInputs] = useState<Record<string, string>>({});
   const { toast } = useToast();
+
+  useEffect(() => {
+    setJpInput(String(kalender.jpPerMinggu));
+  }, [kalender.jpPerMinggu]);
 
   // Check if template exists on mount
   useEffect(() => {
@@ -208,6 +214,7 @@ export const KalenderPendidikanForm = ({ kalender, onChange }: KalenderPendidika
   };
 
   const handleLoadTemplate = (template: SavedKalenderTemplate) => {
+    setMingguInputs({});
     onChange(template.kalender);
     setIsLoadModalOpen(false);
     toast({
@@ -278,21 +285,43 @@ export const KalenderPendidikanForm = ({ kalender, onChange }: KalenderPendidika
           </thead>
           <tbody>
             {months.map(m => {
+              const key = `${m.tahun}-${m.bulan}`;
               const count = getMingguCount(m.tahun, m.bulan);
               const nonEffective = getNonEffectiveCount(semester, m.bulan);
               const effective = Math.max(0, count - nonEffective);
               totalMinggu += count;
               totalEfektif += effective;
+              const displayValue = mingguInputs[key] !== undefined ? mingguInputs[key] : String(count);
               
               return (
-                <tr key={`${m.tahun}-${m.bulan}`} className="border-b last:border-0 hover:bg-muted/20">
+                <tr key={key} className="border-b last:border-0 hover:bg-muted/20">
                   <td className="p-2">{BULAN_NAMES[m.bulan]} {m.tahun}</td>
                   <td className="p-1 text-center">
                     <Input 
                       type="number" 
-                      min={1} max={6}
-                      value={count}
-                      onChange={(e) => handleUpdateMingguCount(m.tahun, m.bulan, parseInt(e.target.value) || 0)}
+                      min={0} max={6}
+                      value={displayValue}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setMingguInputs(prev => ({ ...prev, [key]: raw }));
+                        if (raw !== "") {
+                          const parsed = parseInt(raw, 10);
+                          if (!isNaN(parsed)) {
+                            handleUpdateMingguCount(m.tahun, m.bulan, Math.max(0, Math.min(6, parsed)));
+                          }
+                        }
+                      }}
+                      onBlur={() => {
+                        const raw = mingguInputs[key];
+                        if (raw !== undefined && raw.trim() === "") {
+                          handleUpdateMingguCount(m.tahun, m.bulan, 0);
+                        }
+                        setMingguInputs(prev => {
+                          const next = { ...prev };
+                          delete next[key];
+                          return next;
+                        });
+                      }}
                       className="h-6 w-12 text-center mx-auto text-[10px] p-0"
                     />
                   </td>
@@ -356,8 +385,26 @@ export const KalenderPendidikanForm = ({ kalender, onChange }: KalenderPendidika
             type="number"
             min={1}
             max={12}
-            value={kalender.jpPerMinggu}
-            onChange={(e) => handleChange('jpPerMinggu', parseInt(e.target.value) || 1)}
+            value={jpInput}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setJpInput(raw);
+              if (raw !== "") {
+                const parsed = parseInt(raw, 10);
+                if (!isNaN(parsed) && parsed >= 1) {
+                  handleChange('jpPerMinggu', parsed);
+                }
+              }
+            }}
+            onBlur={() => {
+              const parsed = parseInt(jpInput, 10);
+              if (isNaN(parsed) || parsed < 1) {
+                handleChange('jpPerMinggu', 1);
+                setJpInput("1");
+              } else {
+                setJpInput(String(parsed));
+              }
+            }}
             className="border-2 border-foreground/20 font-medium"
           />
         </div>
