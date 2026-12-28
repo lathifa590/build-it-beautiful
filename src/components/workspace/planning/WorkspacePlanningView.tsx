@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ArrowLeft } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -26,6 +26,11 @@ export const WorkspacePlanningView: React.FC<WorkspacePlanningViewProps> = ({ wo
   const initialStep = Number(searchParams.get("step")) || 1;
   const [currentStep, setCurrentStep] = useState(initialStep);
   const navigate = useNavigate();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [currentStep]);
 
   const steps = [
     { id: 1, title: "CP & TP" },
@@ -38,8 +43,8 @@ export const WorkspacePlanningView: React.FC<WorkspacePlanningViewProps> = ({ wo
   return (
     <div className="flex flex-col h-full bg-page-bg">
       {/* Header Tetap Ada */}
-      <div className="bg-white border-b-2 border-black px-4 md:px-6 py-3 flex items-center justify-between sticky top-0 z-10 shadow-sm shrink-0 gap-3">
-        <div className="flex items-center gap-4">
+      <div className="bg-white border-b-2 border-black px-4 md:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between sticky top-0 z-10 shadow-sm shrink-0 gap-2 sm:gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <Button variant="ghost" size="icon" onClick={onExit} className="shrink-0">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -113,7 +118,7 @@ export const WorkspacePlanningView: React.FC<WorkspacePlanningViewProps> = ({ wo
               )}
               {/* Steps 2, 3, & 4: standard padded scroll */}
               {(currentStep === 2 || currentStep === 3 || currentStep === 4) && (
-                <div className="flex-1 overflow-y-auto p-4 md:p-6">
+                <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 md:p-6">
                   {currentStep === 2 && <StepProta workspace={workspace} onNext={() => setCurrentStep(3)} isLocked={isLocked} onShowUpsell={onShowUpsell} />}
                   {currentStep === 3 && <StepKktp workspace={workspace} onNext={() => setCurrentStep(4)} isLocked={isLocked} onShowUpsell={onShowUpsell} />}
                   {currentStep === 4 && <StepProsem workspace={workspace} onNext={() => setCurrentStep(5)} isLocked={isLocked} onShowUpsell={onShowUpsell} />}

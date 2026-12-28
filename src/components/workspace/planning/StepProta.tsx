@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, Calendar } from "lucide-react";
+import { Loader2, Calendar, ChevronDown, ChevronUp } from "lucide-react";
 import { KalenderPendidikanForm } from "@/components/modul/KalenderPendidikanForm";
 import { ProtaPreview } from "@/components/modul/ProtaPreview";
 import { useProtaGenerator } from "@/hooks/useProtaGenerator";
@@ -29,6 +29,7 @@ export const StepProta: React.FC<StepProtaProps> = ({ workspace, onNext, isLocke
   
   const [isLoaded, setIsLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [showMobileKalender, setShowMobileKalender] = useState(false);
   const [cpData, setCpData] = useState<any>(null);
   const [tpList, setTpList] = useState<string[]>([]);
   const [profile, setProfile] = useState<{namaPenyusun?: string; nipPenyusun?: string; kepalaSekolah?: string; nipKepalaSekolah?: string; sekolah?: string} | null>(null);
@@ -200,20 +201,54 @@ export const StepProta: React.FC<StepProtaProps> = ({ workspace, onNext, isLocke
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row h-[700px] border rounded-lg overflow-hidden bg-white shadow-sm">
-        <div className="md:w-[350px] border-r bg-slate-50 p-4 shrink-0 overflow-y-auto">
-          <div className="sticky top-0">
-            <h3 className="font-medium flex items-center gap-2 mb-4 pb-2 border-b">
+      <div className="flex flex-col md:flex-row md:h-[700px] border rounded-lg md:overflow-hidden bg-white shadow-sm">
+        <div className="md:w-[350px] border-b md:border-b-0 md:border-r bg-slate-50 flex flex-col md:shrink-0 md:h-full">
+          <div className="p-4 md:flex-1 md:overflow-y-auto">
+            <h3 className="font-medium flex items-center gap-2 mb-3 pb-2 border-b">
               <Calendar className="w-4 h-4 text-primary" /> 
               Alokasi Waktu
             </h3>
-            <KalenderPendidikanForm 
-              kalender={kalenderData} 
-              onChange={(newData) => setKalenderData(newData)} 
-            />
-            
+
+            {/* Ringkasan ringkas + toggle kalender di mobile */}
+            <div className="md:hidden space-y-3">
+              <div className="bg-white border rounded-md p-3 text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">JP per Minggu:</span>
+                  <span className="font-bold">{kalenderData.jpPerMinggu} JP</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Semester 1:</span>
+                  <span className="font-bold">{kalenderData.jpPerMinggu * kalenderData.mingguEfektifSem1} JP ({kalenderData.mingguEfektifSem1} mg)</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Semester 2:</span>
+                  <span className="font-bold">{kalenderData.jpPerMinggu * kalenderData.mingguEfektifSem2} JP ({kalenderData.mingguEfektifSem2} mg)</span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-between text-xs"
+                onClick={() => setShowMobileKalender(prev => !prev)}
+              >
+                <span>{showMobileKalender ? "Sembunyikan Kalender Pendidikan" : "Sesuaikan Kalender Pendidikan"}</span>
+                {showMobileKalender ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </Button>
+            </div>
+
+            <div className={showMobileKalender ? "block mt-4" : "hidden md:block"}>
+              <KalenderPendidikanForm 
+                kalender={kalenderData} 
+                onChange={(newData) => setKalenderData(newData)} 
+              />
+            </div>
+          </div>
+
+          <div className="p-4 border-t bg-slate-50 shrink-0">
             <Button 
-              className="w-full mt-6" 
+              className="w-full" 
               onClick={() => {
                 if (isLocked && onShowUpsell) onShowUpsell();
                 else handleGenerate();
@@ -260,10 +295,10 @@ export const StepProta: React.FC<StepProtaProps> = ({ workspace, onNext, isLocke
               </div>
             </div>
           ) : (
-            <div className="border border-dashed rounded-lg h-[400px] flex flex-col items-center justify-center bg-slate-50/50 text-slate-400">
+            <div className="border border-dashed rounded-lg min-h-[260px] md:h-[400px] p-6 text-center flex flex-col items-center justify-center bg-slate-50/50 text-slate-400">
               <Calendar className="w-12 h-12 mb-4 opacity-20" />
               <p>Belum ada Program Tahunan.</p>
-              <p className="text-sm mt-1">Atur alokasi waktu dan klik Generate untuk menyusun dengan AI.</p>
+              <p className="text-sm mt-1">Atur alokasi waktu dan klik Generate Prota untuk menyusun dengan AI.</p>
             </div>
           )}
         </div>

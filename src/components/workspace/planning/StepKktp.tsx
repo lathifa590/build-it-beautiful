@@ -141,15 +141,15 @@ export const StepKktp: React.FC<StepKktpProps> = ({ workspace, onNext, isLocked,
   if (!isLoaded) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div>;
 
   return (
-    <div className="space-y-6 flex flex-col h-full">
+    <div className="space-y-6 flex flex-col md:h-full">
       <div className="shrink-0 p-4 pb-0">
         <h2 className="text-xl font-semibold mb-1">Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)</h2>
         <p className="text-sm text-muted-foreground">Rubrik kriteria ketercapaian untuk mengukur ketuntasan Tujuan Pembelajaran.</p>
       </div>
 
-      <div className="flex flex-col md:flex-row flex-1 min-h-0 border-t bg-white">
-        <div className="md:w-[300px] lg:w-[350px] border-r bg-slate-50 p-4 shrink-0 overflow-y-auto">
-          <div className="sticky top-0 space-y-6">
+      <div className="flex flex-col md:flex-row md:flex-1 md:min-h-0 border-t bg-white">
+        <div className="md:w-[300px] lg:w-[350px] border-b md:border-b-0 md:border-r bg-slate-50 p-4 md:shrink-0 md:overflow-y-auto">
+          <div className="md:sticky md:top-0 space-y-6">
             <div>
               <h3 className="font-medium flex items-center gap-2 mb-4 pb-2 border-b">
                 <ClipboardList className="w-4 h-4 text-primary" /> 

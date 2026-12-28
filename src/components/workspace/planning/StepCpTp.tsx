@@ -267,12 +267,12 @@ export const StepCpTp: React.FC<StepCpTpProps> = ({ workspace, onNext, isLocked,
   return (
     <>
       {/* Two-panel layout: Left panel fixed, Right panel scrolls */}
-      <div className="flex-1 flex flex-col md:flex-row h-full w-full md:overflow-hidden">
+      <div className="flex flex-col md:flex-row md:flex-1 md:min-h-0 w-full md:overflow-hidden">
 
         {/* ===== LEFT PANEL ===== */}
         <div
-          className="w-full md:w-[280px] shrink-0 md:overflow-y-auto flex flex-col gap-5 p-4 md:p-6"
-          style={{ backgroundColor: '#f5f0e8', borderRight: '2.5px solid #1a1a1a' }}
+          className="w-full md:w-[280px] shrink-0 md:overflow-y-auto flex flex-col gap-5 p-4 md:p-6 border-b-2 md:border-b-0 md:border-r-[2.5px] border-[#1a1a1a]"
+          style={{ backgroundColor: '#f5f0e8' }}
         >
           {/* Title */}
           <div>
@@ -501,7 +501,7 @@ export const StepCpTp: React.FC<StepCpTpProps> = ({ workspace, onNext, isLocked,
       </div>{/* end two-panel */}
 
       {/* Sticky footer with Save button — always visible on all screen sizes */}
-      <div className="shrink-0 border-t-2 border-black px-4 py-3 bg-white flex items-center justify-between gap-3">
+      <div className="sticky bottom-0 z-10 shrink-0 border-t-2 border-black px-4 py-3 bg-white flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground hidden sm:block">Lengkapi data di atas lalu klik "Simpan &amp; Lanjut"</p>
         <Button
           onClick={handleSave}

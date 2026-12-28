@@ -188,7 +188,7 @@ export const StepProsem: React.FC<StepProsemProps> = ({ workspace, onNext, isLoc
   const setSemesterData = activeSemester === 1 ? setProsemSem1 : setProsemSem2;
 
   return (
-    <div className="space-y-6 flex flex-col h-full">
+    <div className="space-y-6 flex flex-col md:h-full">
       <div>
         <h2 className="text-xl font-semibold mb-1">Program Semester (Prosem)</h2>
         <p className="text-sm text-muted-foreground">Distribusi topik dari Prota ke dalam minggu efektif per semester.</p>
@@ -203,7 +203,7 @@ export const StepProsem: React.FC<StepProsemProps> = ({ workspace, onNext, isLoc
       {/* Konten Prosem */}
       <div className="flex-1 min-h-[400px]">
         {(prosemSem1 || prosemSem2) ? (
-          <div className="border rounded-lg bg-white shadow-sm overflow-hidden h-[550px] flex flex-col">
+          <div className="border rounded-lg bg-white shadow-sm overflow-hidden min-h-[400px] md:h-[550px] flex flex-col">
             <div className="flex-1 overflow-auto bg-slate-50 p-4">
               <ProsemPreview 
                 prosemSem1={prosemSem1} 
