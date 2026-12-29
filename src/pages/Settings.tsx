@@ -85,15 +85,24 @@ const Settings = () => {
   };
 
   const handleAddKey = async () => {
-    if (!newKeyValue.trim()) {
+    const trimmedKey = newKeyValue.trim();
+    if (!trimmedKey) {
       toast({ title: 'Error', description: 'API Key tidak boleh kosong', variant: 'destructive' });
+      return;
+    }
+    if (newKeyProvider === 'gemini' && trimmedKey.startsWith('AQ.')) {
+      toast({
+        title: 'Format API Key Salah (Vertex AI)',
+        description: "Key berawalan 'AQ.' berasal dari Google Cloud / Vertex AI. Buat API Key di Google AI Studio (aistudio.google.com/apikey) yang berawalan 'AIza...'.",
+        variant: 'destructive',
+      });
       return;
     }
     setIsAdding(true);
     try {
       const { data, error } = await supabase
         .from('user_api_keys')
-        .insert({ user_id: user!.id, api_key: newKeyValue.trim(), label: newKeyLabel.trim() || '', provider: newKeyProvider })
+        .insert({ user_id: user!.id, api_key: trimmedKey, label: newKeyLabel.trim() || '', provider: newKeyProvider })
         .select()
         .single();
       if (error) throw error;
@@ -269,6 +278,11 @@ const Settings = () => {
                               {visibleKeys.has(key.id) ? key.api_key : maskKey(key.api_key)}
                             </div>
                             {key.label && <div className="text-xs text-muted-foreground truncate">{key.label}</div>}
+                            {p === 'gemini' && key.api_key.trim().startsWith('AQ.') && (
+                              <div className="text-[11px] text-destructive font-semibold mt-0.5">
+                                ⚠️ Key 'AQ.' (Vertex AI) tidak didukung — ganti dengan key AI Studio ('AIza...')
+                              </div>
+                            )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button onClick={() => toggleKeyVisibility(key.id)} className="p-1.5 hover:bg-secondary rounded-md">
@@ -323,6 +337,11 @@ const Settings = () => {
                 {showNewKey ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
+            {newKeyProvider === 'gemini' && newKeyValue.trim().startsWith('AQ.') && (
+              <div className="p-2.5 rounded-md bg-destructive/10 border border-destructive/40 text-xs text-destructive font-medium">
+                ⚠️ Key berawalan <code>AQ.</code> adalah key Vertex AI / Google Cloud, bukan Google AI Studio. Ambil key berawalan <code>AIza...</code> dari tautan AI Studio di bawah.
+              </div>
+            )}
             <input
               type="text"
               value={newKeyLabel}

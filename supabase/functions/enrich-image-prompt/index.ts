@@ -1,13 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-
-const MODEL_CHAIN = [
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
-  'gemini-3.0-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-];
+import { GEMINI_MODEL_CHAIN as MODEL_CHAIN } from '../_shared/gemini-models.ts';
 
 const SYSTEM_PROMPT = `You are a Master Image Prompt Engineer for Indonesian K-12 educational materials (worksheets, question banks, teaching materials).
 

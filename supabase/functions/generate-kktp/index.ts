@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // @ts-ignore
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { GEMINI_MODEL_CHAIN } from "../_shared/gemini-models.ts";
 
 declare const Deno: any;
 
@@ -296,15 +297,7 @@ Kembalikan HANYA JSON valid (tanpa markdown, tanpa teks lain) dengan format:
   ]
 }`;
 
-    // Strictly adhere to .agents/rules/api-key.md (Experimental Tier Gemini models ONLY, NEVER gemini-1.5)
-    const GEMINI_MODEL_CHAIN = [
-      "gemini-3.6-flash",
-      "gemini-3.5-flash",
-      "gemini-3.0-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite"
-    ];
+    // GEMINI_MODEL_CHAIN imported from ../_shared/gemini-models.ts
 
     let resultData: any = null;
     let usedProvider = "";

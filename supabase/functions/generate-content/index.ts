@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildPertemuanContext } from "./pertemuan-context.ts";
 import { sanitizeJsonResponse, extractJsonFromResponse, parseGeneratedJson } from "../_shared/json-parser.ts";
+import { GEMINI_MODEL_CHAIN, discoverAvailableGeminiModels, isVertexExpressKey } from "../_shared/gemini-models.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -431,15 +432,7 @@ serve(async (req) => {
     const apiKey = userApiKey || LOVABLE_API_KEY;
     
     // Determine endpoint based on which key we're using
-    // Native Gemini API for user keys, Lovable AI gateway for default
-    const GEMINI_MODEL_CHAIN = [
-      "gemini-3.6-flash",
-      "gemini-3.5-flash",
-      "gemini-3.0-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite"
-    ];
+    // Native Gemini API for user keys, Lovable AI gateway for default (GEMINI_MODEL_CHAIN imported from _shared/gemini-models.ts)
     
     const getGeminiEndpoint = (model: string, key: string) => 
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
@@ -513,7 +506,7 @@ serve(async (req) => {
     const executeGeminiRequest = async (
       requestBody: object, 
       apiKeyToUse: string | string[], 
-      modelChain: string[]
+      modelChain: readonly string[]
     ): Promise<{ response: Response; usedModel: string; triedModels: string[] }> => {
       const triedModels: string[] = [];
       let lastResponse: Response | null = null;
@@ -881,12 +874,45 @@ serve(async (req) => {
         });
       }
 
+      // Smart auto-discovery: if all hardcoded models returned 404, query /v1beta/models on the user's Gemini keys
+      if (!testResponse.ok && testResponse.status === 404 && useGeminiDirect) {
+        const geminiKeysToCheck = userKeyPool.length > 0
+          ? userKeyPool.filter((k) => k.provider === "gemini").map((k) => k.key)
+          : (apiKey ? [apiKey] : []);
+
+        for (const candidateKey of geminiKeysToCheck) {
+          const discovered = await discoverAvailableGeminiModels(candidateKey);
+          const extraModels = discovered.filter((m) => !GEMINI_MODEL_CHAIN.includes(m)).slice(0, 4);
+          if (extraModels.length > 0) {
+            const testBody = {
+              contents: [{ role: "user", parts: [{ text: "Say 'test successful' in 2 words" }] }],
+              generationConfig: { maxOutputTokens: 10 },
+            };
+            const retryRes = await executeGeminiRequest(testBody, candidateKey, extraModels);
+            triedModels = [...triedModels, ...retryRes.triedModels];
+            if (retryRes.response.ok) {
+              testResponse = retryRes.response;
+              usedModel = retryRes.usedModel;
+              break;
+            }
+          }
+        }
+      }
+
       if (!testResponse.ok) {
         const errorText = await testResponse.text();
         console.error("API test failed:", errorText);
         
+        // Deteksi apakah ada key Vertex AI Express (AQ.*) yang tidak cocok dengan AI Studio
+        const hasVertexKey = (userKeyPool.length > 0
+          ? userKeyPool.some((k) => k.provider === "gemini" && isVertexExpressKey(k.key))
+          : (apiKey ? isVertexExpressKey(apiKey) : false));
+
         // Gunakan helper parseGeminiError
-        const { errorCode, message } = parseGeminiError(testResponse.status, errorText);
+        let { errorCode, message } = parseGeminiError(testResponse.status, errorText);
+        if (hasVertexKey && (testResponse.status === 404 || testResponse.status === 400 || testResponse.status === 401 || testResponse.status === 403)) {
+          message = "Terdeteksi API Key berawalan 'AQ.' (Vertex AI / Google Cloud). Gunakan API Key dari Google AI Studio (aistudio.google.com/apikey) yang berawalan 'AIza...', lalu hapus key 'AQ.' tersebut.";
+        }
         
         const isAllQuotaExhausted = testResponse.status === 429 || testResponse.status === 404;
         
