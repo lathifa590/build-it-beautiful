@@ -320,6 +320,78 @@ export const LAYOUT_THEME_CSS = `
 .fmt-dual-mode .dm-dotted-line {
   border-bottom: 1px dotted #94a3b8; height: 24px; width: 100%;
 }
+
+/* === LAYOUT: RINGKASAN 1 HALAMAN (Compact A4 — Navy #1B365D & Deep Teal #0F766E) === */
+.fmt-ringkasan-1hal {
+  font-family: 'Calibri', 'Inter', Arial, sans-serif !important;
+  font-size: 8.4pt !important;
+  line-height: 1.32 !important;
+  color: #1e293b !important;
+  padding: 1.1cm 1.4cm 1.0cm 1.4cm !important;
+}
+.fmt-ringkasan-1hal p,
+.fmt-ringkasan-1hal li,
+.fmt-ringkasan-1hal td,
+.fmt-ringkasan-1hal th { line-height: 1.32 !important; }
+.fmt-ringkasan-1hal .r1-sec-bar {
+  font-size: 8.6pt; font-weight: 800; color: #1B365D; text-transform: uppercase;
+  letter-spacing: 0.03em; background-color: #F0FDFA; border-left: 4px solid #0F766E;
+  padding: 3px 8px; margin: 9px 0 5px 0;
+}
+.fmt-ringkasan-1hal table.r1-hero {
+  width: 100%; border-collapse: collapse; border: none !important;
+  border-top: 2.5px solid #1B365D !important; border-bottom: 2px solid #0F766E !important;
+  margin-bottom: 8px !important;
+}
+.fmt-ringkasan-1hal table.r1-hero td { border: none !important; vertical-align: middle; }
+.fmt-ringkasan-1hal table.r1-meta {
+  width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
+  margin-bottom: 6px !important; font-size: 8.2pt;
+}
+.fmt-ringkasan-1hal table.r1-meta td {
+  border: 1px solid #cbd5e1 !important; padding: 3px 6px !important; vertical-align: top;
+}
+.fmt-ringkasan-1hal table.r1-meta td.r1-lbl {
+  background-color: #F1F5F9 !important; font-weight: 700; color: #1B365D;
+}
+.fmt-ringkasan-1hal .r1-tp-card {
+  border-left: 3.5px solid #1B365D; border-top: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;
+  background-color: #F8FAFC; padding: 6px 9px; font-size: 8.2pt; margin-bottom: 4px;
+}
+.fmt-ringkasan-1hal table.r1-steps {
+  width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
+  margin-bottom: 6px !important; font-size: 8.1pt;
+}
+.fmt-ringkasan-1hal table.r1-steps th {
+  background-color: #1B365D !important; color: #ffffff !important;
+  font-size: 7.9pt; font-weight: 700; padding: 4px 6px !important;
+  border: 1px solid #1B365D !important; text-transform: uppercase;
+}
+.fmt-ringkasan-1hal table.r1-steps td {
+  border: 1px solid #cbd5e1 !important; padding: 4px 6px !important; vertical-align: top;
+}
+.fmt-ringkasan-1hal table.r1-steps td.r1-stage-pend { background-color: #F8FAFC !important; color: #1B365D; }
+.fmt-ringkasan-1hal table.r1-steps td.r1-stage-inti { background-color: #F0FDFA !important; color: #0F766E; }
+.fmt-ringkasan-1hal table.r1-steps td.r1-prinsip {
+  text-align: center; vertical-align: middle !important; font-style: italic;
+  font-weight: 600; color: #0F766E; font-size: 7.8pt;
+}
+.fmt-ringkasan-1hal table.r1-assess {
+  width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
+  margin-bottom: 8px !important; font-size: 8pt;
+}
+.fmt-ringkasan-1hal table.r1-assess td {
+  border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; vertical-align: top;
+}
+.fmt-ringkasan-1hal table.r1-sig {
+  width: 100%; border-collapse: collapse; border: none !important;
+  margin-top: 10px !important; page-break-inside: avoid !important; break-inside: avoid !important;
+  font-size: 8.3pt;
+}
+.fmt-ringkasan-1hal table.r1-sig td {
+  border: none !important; padding: 2px 6px !important; text-align: center; vertical-align: top;
+}
 `;
 
 export const WORD_EXPORT_CSS = `

@@ -3332,55 +3332,57 @@ img{max-width:100%}
             <EmptyState onOpenPlanning={() => setActiveTab('perencanaan')} generationProgress={generationProgress} loading={loading} />
           ) : (
             <div className="flex flex-col h-full">
-              {/* Toolbar — hidden on mobile fullscreen (FAB takes over) */}
-              <div className={isPreviewFullscreen ? 'hidden md:block' : ''}>
-                <Toolbar
-                  activeTab={activeTab}
-                  setActiveTab={setActiveTab}
-                  loaders={loaders}
-                  lkpdData={lkpdData}
-                  asesmenData={asesmenData}
-                  materiData={materiData}
-                  tindakLanjutData={tindakLanjutData}
-                  bankSoalData={bankSoalData}
-                  onGenerateLKPD={generateLKPD}
-                  onGenerateAsesmen={generateAsesmen}
-                  onGenerateMateri={generateMateri}
-                  onGenerateTindakLanjut={generateTindakLanjut}
-                  onOpenSoalModal={() => setShowSoalModal(true)}
-                  onRegenerateModul={() => setShowRegenerateModulAlert(true)}
-                  modulData={!!generatedSteps}
-                  onRegenerateLKPD={() => regenerateLKPD()}
-                  onRegenerateAsesmen={() => regenerateAsesmen()}
-                  onRegenerateMateri={() => regenerateMateri()}
-                  onRegenerateTindakLanjut={() => regenerateTindakLanjut()}
-                  onRegenerateBankSoal={() => regenerateBankSoal()}
-                  onExportCurrentTab={handleExportCurrentTab}
-                  onExportAll={handleExportAll}
-                  onExportPDF={handleExportPDF}
-                  isExportingPDF={isExportingPDF}
-                  onExportSoalDocx={exportSoalDocx}
-                  isExportingSoalDocx={isExportingSoalDocx}
-                  // Letterhead props
-                  letterheadUrl={letterheadUrl}
-                  isLetterheadEnabled={isLetterheadEnabled}
-                  rawLetterheadEnabled={rawLetterheadEnabled}
-                  hasLetterhead={hasLetterhead}
-                  isUploadingLetterhead={isUploadingLetterhead}
-                  isDeletingLetterhead={isDeletingLetterhead}
-                  letterheadUploadError={letterheadUploadError}
-                  onToggleLetterhead={toggleLetterhead}
-                  onUploadLetterhead={uploadLetterhead}
-                  onDeleteLetterhead={deleteLetterhead}
-                  quotaInfo={effectiveQuotaInfo}
-                  onOpenPromptExport={() => setShowPromptExport(true)}
-                  isModulComplete={isModulComplete}
-                  hideDocGenerate={isV2Mode}
-                  v2Mode={isV2Mode}
-                  onOpenV2Export={isV2Mode ? () => setShowV2Export(true) : undefined}
-                  hidePerencanaan={appMode === 'quick'}
-                />
-              </div>
+              {/* Toolbar — hanya dipakai di mode V1 legacy (di V2 kontrol digabung ke Baris 1 PertemuanResultNavigator agar hemat ruang vertikal) */}
+              {!isV2Mode && (
+                <div className={isPreviewFullscreen ? 'hidden md:block' : ''}>
+                  <Toolbar
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    loaders={loaders}
+                    lkpdData={lkpdData}
+                    asesmenData={asesmenData}
+                    materiData={materiData}
+                    tindakLanjutData={tindakLanjutData}
+                    bankSoalData={bankSoalData}
+                    onGenerateLKPD={generateLKPD}
+                    onGenerateAsesmen={generateAsesmen}
+                    onGenerateMateri={generateMateri}
+                    onGenerateTindakLanjut={generateTindakLanjut}
+                    onOpenSoalModal={() => setShowSoalModal(true)}
+                    onRegenerateModul={() => setShowRegenerateModulAlert(true)}
+                    modulData={!!generatedSteps}
+                    onRegenerateLKPD={() => regenerateLKPD()}
+                    onRegenerateAsesmen={() => regenerateAsesmen()}
+                    onRegenerateMateri={() => regenerateMateri()}
+                    onRegenerateTindakLanjut={() => regenerateTindakLanjut()}
+                    onRegenerateBankSoal={() => regenerateBankSoal()}
+                    onExportCurrentTab={handleExportCurrentTab}
+                    onExportAll={handleExportAll}
+                    onExportPDF={handleExportPDF}
+                    isExportingPDF={isExportingPDF}
+                    onExportSoalDocx={exportSoalDocx}
+                    isExportingSoalDocx={isExportingSoalDocx}
+                    // Letterhead props
+                    letterheadUrl={letterheadUrl}
+                    isLetterheadEnabled={isLetterheadEnabled}
+                    rawLetterheadEnabled={rawLetterheadEnabled}
+                    hasLetterhead={hasLetterhead}
+                    isUploadingLetterhead={isUploadingLetterhead}
+                    isDeletingLetterhead={isDeletingLetterhead}
+                    letterheadUploadError={letterheadUploadError}
+                    onToggleLetterhead={toggleLetterhead}
+                    onUploadLetterhead={uploadLetterhead}
+                    onDeleteLetterhead={deleteLetterhead}
+                    quotaInfo={effectiveQuotaInfo}
+                    onOpenPromptExport={() => setShowPromptExport(true)}
+                    isModulComplete={isModulComplete}
+                    hideDocGenerate={isV2Mode}
+                    v2Mode={isV2Mode}
+                    onOpenV2Export={isV2Mode ? () => setShowV2Export(true) : undefined}
+                    hidePerencanaan={appMode === 'quick'}
+                  />
+                </div>
+              )}
 
 
               {/* FASE 4B — Dialog export V2 (desktop, mobile, dan FAB) */}
@@ -3417,13 +3419,13 @@ img{max-width:100%}
                               } as unknown as GeneratedSteps)
                             : null
                         }
-                        lkpdData={v2ActiveJenis === 'lkpd' ? (activeDoc as LKPDData) : null}
-                        asesmenData={v2ActiveJenis === 'asesmen' ? (activeDoc as AsesmenData) : null}
-                        materiData={v2ActiveJenis === 'materi' ? (activeDoc as MateriData) : null}
+                        lkpdData={(v2ActiveJenis === 'lkpd' ? activeDoc : v2Aktif?.dokumen.lkpd) as LKPDData | null}
+                        asesmenData={(v2ActiveJenis === 'asesmen' ? activeDoc : v2Aktif?.dokumen.asesmen) as AsesmenData | null}
+                        materiData={(v2ActiveJenis === 'materi' ? activeDoc : v2Aktif?.dokumen.materi) as MateriData | null}
                         tindakLanjutData={
-                          v2ActiveJenis === 'refleksi' ? (activeDoc as TindakLanjutData) : null
+                          (v2ActiveJenis === 'refleksi' ? activeDoc : v2Aktif?.dokumen.refleksi) as TindakLanjutData | null
                         }
-                        bankSoalData={v2ActiveJenis === 'soal' ? (activeDoc as BankSoalData) : null}
+                        bankSoalData={(v2ActiveJenis === 'soal' ? activeDoc : v2Aktif?.dokumen.soal) as BankSoalData | null}
                         generatedImage={generatedImage}
                         soalImage={soalImage}
                         letterheadUrl={letterheadUrl}
@@ -3473,8 +3475,8 @@ img{max-width:100%}
               {isV2Mode ? (
                 <PertemuanResultNavigator
                   className="flex-1 flex flex-col min-h-0"
-                  headerClassName="flex-none p-3 border-b-2 border-foreground bg-card space-y-2"
-                  bodyClassName="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8"
+                  headerClassName="flex-none px-3 py-2 border-b-2 border-foreground bg-card space-y-2 shadow-sm z-20"
+                  bodyClassName="flex-1 overflow-y-auto pt-3 px-4 md:px-6 pb-20 md:pb-8"
                   result={pertemuanV2.result}
                   activePertemuanId={v2Aktif?.id}
                   activeJenis={v2ActiveJenis}
@@ -3485,28 +3487,68 @@ img{max-width:100%}
                     pertemuanV2.regenerateDokumen(pertemuanId, jenis);
                   }}
                   onOpenSoalModal={handleV2OpenSoalModal}
+                  row1RightSlot={
+                    <Toolbar
+                      compactControlsOnly
+                      activeTab={activeTab}
+                      setActiveTab={setActiveTab}
+                      loaders={loaders}
+                      lkpdData={lkpdData}
+                      asesmenData={asesmenData}
+                      materiData={materiData}
+                      tindakLanjutData={tindakLanjutData}
+                      bankSoalData={bankSoalData}
+                      onGenerateLKPD={generateLKPD}
+                      onGenerateAsesmen={generateAsesmen}
+                      onGenerateMateri={generateMateri}
+                      onGenerateTindakLanjut={generateTindakLanjut}
+                      onOpenSoalModal={() => setShowSoalModal(true)}
+                      onExportCurrentTab={handleExportCurrentTab}
+                      onExportAll={handleExportAll}
+                      onExportPDF={handleExportPDF}
+                      isExportingPDF={isExportingPDF}
+                      onExportSoalDocx={exportSoalDocx}
+                      isExportingSoalDocx={isExportingSoalDocx}
+                      letterheadUrl={letterheadUrl}
+                      isLetterheadEnabled={isLetterheadEnabled}
+                      rawLetterheadEnabled={rawLetterheadEnabled}
+                      hasLetterhead={hasLetterhead}
+                      isUploadingLetterhead={isUploadingLetterhead}
+                      isDeletingLetterhead={isDeletingLetterhead}
+                      letterheadUploadError={letterheadUploadError}
+                      onToggleLetterhead={toggleLetterhead}
+                      onUploadLetterhead={uploadLetterhead}
+                      onDeleteLetterhead={deleteLetterhead}
+                      quotaInfo={effectiveQuotaInfo}
+                      onOpenPromptExport={() => setShowPromptExport(true)}
+                      isModulComplete={isModulComplete}
+                      v2Mode={true}
+                      onOpenV2Export={() => setShowV2Export(true)}
+                      isPreviewFullscreen={isPreviewFullscreen}
+                      onTogglePreviewFullscreen={() => setIsPreviewFullscreen((v) => !v)}
+                    />
+                  }
+                  row2RightSlot={
+                    ENABLE_OUTPUT_FORMAT_SELECTOR ? (
+                      <div className="flex items-center gap-1.5 shrink-0 print:hidden" data-no-export="true">
+                        <span className="text-[11px] font-bold text-muted-foreground whitespace-nowrap hidden sm:inline">Tampilan:</span>
+                        <Select value={outputFormat} onValueChange={handleOutputFormatChange}>
+                          <SelectTrigger className="w-[175px] h-7 text-xs font-semibold bg-background border-foreground/30 hover:bg-accent focus:ring-1 focus:ring-ring">
+                            <SelectValue placeholder="Pilih Tampilan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(OUTPUT_FORMAT_LABELS).map(([key, label]) => (
+                              <SelectItem key={key} value={key} className="text-xs">
+                                {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : undefined
+                  }
                   renderDokumen={({ jenis, dokumen }) => (
                     <div className="flex flex-col h-full relative">
-                      {/* Format Selector UI — sticky di atas pratinjau */}
-                      {ENABLE_OUTPUT_FORMAT_SELECTOR && (
-                        <div className="sticky top-0 z-10 flex justify-end mb-3 py-1 print:hidden" data-no-export="true">
-                          <div className="flex items-center space-x-2 bg-background/95 backdrop-blur px-2.5 py-1.5 rounded-lg border-2 border-foreground/20 shadow-sm">
-                            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Tampilan:</span>
-                            <Select value={outputFormat} onValueChange={handleOutputFormatChange}>
-                              <SelectTrigger className="w-[200px] h-8 text-sm bg-background border-input hover:bg-accent focus:ring-1 focus:ring-ring">
-                                <SelectValue placeholder="Pilih Tampilan" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {Object.entries(OUTPUT_FORMAT_LABELS).map(([key, label]) => (
-                                  <SelectItem key={key} value={key}>
-                                    {label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                      )}
                     <DocumentPreview
                       contentRef={contentRef}
                       activeTab={V2_TAB_MAP[jenis]}
@@ -3519,13 +3561,13 @@ img{max-width:100%}
                             } as unknown as GeneratedSteps)
                           : null
                       }
-                      lkpdData={jenis === 'lkpd' ? (dokumen as LKPDData) : null}
-                      asesmenData={jenis === 'asesmen' ? (dokumen as AsesmenData) : null}
-                      materiData={jenis === 'materi' ? (dokumen as MateriData) : null}
+                      lkpdData={(jenis === 'lkpd' ? dokumen : v2Aktif?.dokumen.lkpd) as LKPDData | null}
+                      asesmenData={(jenis === 'asesmen' ? dokumen : v2Aktif?.dokumen.asesmen) as AsesmenData | null}
+                      materiData={(jenis === 'materi' ? dokumen : v2Aktif?.dokumen.materi) as MateriData | null}
                       tindakLanjutData={
-                        jenis === 'refleksi' ? (dokumen as TindakLanjutData) : null
+                        (jenis === 'refleksi' ? dokumen : v2Aktif?.dokumen.refleksi) as TindakLanjutData | null
                       }
-                      bankSoalData={jenis === 'soal' ? (dokumen as BankSoalData) : null}
+                      bankSoalData={(jenis === 'soal' ? dokumen : v2Aktif?.dokumen.soal) as BankSoalData | null}
                       generatedImage={generatedImage}
                       soalImage={soalImage}
                       letterheadUrl={letterheadUrl}

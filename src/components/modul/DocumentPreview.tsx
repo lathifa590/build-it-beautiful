@@ -958,13 +958,15 @@ export const DocumentPreview = ({
     ? formData.kelas
     : `Kelas ${formData.kelas}`;
   const activePertemuanNum = exportContext?.pertemuanKe ?? (safePertemuan[0] as any)?.nomorPertemuan ?? 1;
-  const rootThemeClass = isModernEditorial
-    ? 'fmt-modern-editorial'
-    : isFormalKm
-      ? 'fmt-formal-km'
-      : isDualMode
-        ? `fmt-dual-mode ${isDualSiswa ? 'dual-siswa' : 'dual-guru'}`
-        : '';
+  const rootThemeClass = isRingkasan
+    ? 'fmt-ringkasan-1hal'
+    : isModernEditorial
+      ? 'fmt-modern-editorial'
+      : isFormalKm
+        ? 'fmt-formal-km'
+        : isDualMode
+          ? `fmt-dual-mode ${isDualSiswa ? 'dual-siswa' : 'dual-guru'}`
+          : '';
 
   // Filter item-item opsional agar poin kosong / "-" / "Tidak relevan" tidak dimunculkan di Preview & Export Word
   const filterItems = (items: Array<{ label: string; value?: string | null }>) =>
@@ -1060,9 +1062,373 @@ export const DocumentPreview = ({
       className={`document-preview bg-white mx-auto p-6 md:p-12 text-black ${rootThemeClass}`}
       style={{ width: '100%', maxWidth: '210mm' }}
     >
-      {isNewThemeLayout && <style>{LAYOUT_THEME_CSS}</style>}
+      {(isNewThemeLayout || isRingkasan) && <style>{LAYOUT_THEME_CSS}</style>}
       {/* TAB CONTENT: MODUL */}
       <div data-section="modul" style={getSectionStyle('modul')}>
+        {/* DEDICATED 1-PAGE A4 RINGKASAN LAYOUT */}
+        {isRingkasan ? (() => {
+          const activeP: any = safePertemuan[0] || {};
+          const totalPertemuanCount = formData.pertemuan.length || safePertemuan.length || 1;
+          const activeDurasi = activeP.durasi || formData.pertemuan[activePertemuanNum - 1]?.durasi || '80';
+          const totalDurasiAll = getTotalDurasi(formData) || parseInt(String(activeDurasi), 10) || 80;
+          const isKbc = formData.kurikulum === 'kbc';
+
+          // Format DPL compact: "Penalaran Kritis (DPL 3), Kolaborasi (DPL 5)"
+          const dplCompact = formData.dimensiProfilLulusan && formData.dimensiProfilLulusan.length > 0
+            ? formData.dimensiProfilLulusan.map((kode) => {
+                const found = DPL_OPTIONS.find((d) => d.kode === kode);
+                return found ? `${found.nama} (${kode})` : kode;
+              }).join(', ')
+            : (formData.profilLulusan && formData.profilLulusan.length > 0 ? formData.profilLulusan.join(', ') : '-');
+
+          const metodeCompact = metode_pembelajaran_data && (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.length > 0 : Boolean(metode_pembelajaran_data))
+            ? (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.join(', ') : String(metode_pembelajaran_data))
+            : '-';
+
+          // Condense TP lines into compact numbered paragraph: "(1) ...; (2) ...; dst."
+          const rawTpText = String(formData.tujuanPembelajaran || generatedSteps?.tujuan_pembelajaran || '').trim();
+          const tpLines = rawTpText
+            .split(/\r?\n/)
+            .map((l) => l.replace(/^\s*(?:TP\s*\d+[\s.:;-]*|\d+[.)]\s*|[-•*]\s*)/i, '').trim())
+            .filter(Boolean);
+          const tpCompactText = tpLines.length > 1
+            ? tpLines.map((line, i) => `(${i + 1}) ${line.replace(/[.;]+$/, '')}`).join('; ') + '.'
+            : (tpLines[0] || '-');
+          const tpLabelCount = tpLines.length > 1 ? `Tujuan (TP1–TP${tpLines.length})` : 'Tujuan Pembelajaran';
+
+          const trimSentence = (text: string, maxLen = 140): string => {
+            const clean = String(text || '').replace(/\s+/g, ' ').replace(/\*\*/g, '').trim();
+            if (!clean) return '';
+            if (clean.length <= maxLen) return clean;
+            return clean.slice(0, maxLen - 1).replace(/[,;:\s]+$/, '') + '…';
+          };
+
+          const shortDurasi = (d?: string): string => {
+            if (!d) return '';
+            const m = String(d).match(/\d+/);
+            return m ? ` (${m[0]}')` : ` (${d})`;
+          };
+
+          const normalizePrinsipLabel = (raw?: string): string[] => {
+            if (!raw) return [];
+            const out: string[] = [];
+            if (/mindful|kesadaran|berkesadaran/i.test(raw)) out.push('Mindful');
+            if (/meaningful|bermakna/i.test(raw)) out.push('Meaningful');
+            if (/joyful|menggembirakan/i.test(raw)) out.push('Joyful');
+            if (out.length === 0 && raw.trim()) out.push(raw.trim());
+            return out;
+          };
+
+          const collectPrinsip = (items: any[], fallback?: string): string => {
+            const set = new Set<string>();
+            normalizePrinsipLabel(fallback).forEach((p) => set.add(p));
+            items.forEach((it) => {
+              normalizePrinsipLabel(it?.prinsip).forEach((p) => set.add(p));
+            });
+            return set.size > 0 ? Array.from(set).join(', ') : 'Mindful, Meaningful';
+          };
+
+          const buildConcreteBullets = (kegiatanList: any[]): Array<{ title: string; dur: string; desc: string }> => {
+            return (kegiatanList || []).slice(0, 4).map((k: any) => {
+              const title = k.sintaks || k.kegiatan || 'Kegiatan';
+              const subs = Array.isArray(k.sub_kegiatan) ? k.sub_kegiatan : [];
+              const parts: string[] = [];
+              let pemantik = '';
+
+              if (subs.length > 0) {
+                subs.slice(0, 2).forEach((sub: any) => {
+                  const acts = Array.isArray(sub.aktivitas) && sub.aktivitas.length > 0
+                    ? sub.aktivitas
+                    : [...(sub.aktivitas_guru || []), ...(sub.aktivitas_siswa || [])];
+                  if (acts.length > 0) {
+                    parts.push(trimSentence(acts[0], 95));
+                  } else if (sub.judul) {
+                    parts.push(trimSentence(sub.judul, 80));
+                  }
+                  if (!pemantik && Array.isArray(sub.pertanyaan_pemantik) && sub.pertanyaan_pemantik[0]) {
+                    pemantik = trimSentence(sub.pertanyaan_pemantik[0], 85);
+                  }
+                });
+              } else if (typeof k.deskripsi === 'string') {
+                parts.push(trimSentence(k.deskripsi, 110));
+              }
+
+              const combined = parts.join(' ');
+              const desc = pemantik
+                ? `${combined}${combined && !/[.?!]$/.test(combined) ? '.' : ''} Pemantik: "${pemantik.replace(/^"|"$/g, '')}"`
+                : (combined || `Pelaksanaan tahap ${title.toLowerCase()} terkait ${formData.materi || 'materi utama'}.`);
+              return { title, dur: shortDurasi(k.durasi), desc };
+            });
+          };
+
+          // Build rows for Table II (Pendahuluan, Inti phases, Penutup)
+          const stepRows: Array<{ stage: string; durasi: string; isInti: boolean; bullets: Array<{ title: string; dur: string; desc: string }>; prinsip: string }> = [];
+
+          // 1. Pendahuluan
+          const awalTahap = activeP.tahap_awal;
+          const awalKeg = Array.isArray(awalTahap?.kegiatan) ? awalTahap.kegiatan : [];
+          stepRows.push({
+            stage: 'Pendahuluan',
+            durasi: awalTahap?.durasi || '15 menit',
+            isInti: false,
+            bullets: awalKeg.length > 0
+              ? buildConcreteBullets(awalKeg)
+              : [{ title: 'Orientasi & Apersepsi', dur: '', desc: `Salam, doa, penyampaian tujuan pembelajaran, serta apersepsi kontekstual terkait ${formData.materi || 'materi'}.` }],
+            prinsip: collectPrinsip(awalKeg, awalTahap?.prinsip),
+          });
+
+          // 2. Inti (3-phase MEMAHAMI / MENGAPLIKASI / MEREFLEKSI or flat)
+          const intiTahap = activeP.tahap_inti;
+          if (intiTahap && hasFaseInti(intiTahap)) {
+            intiTahap.fase_pembelajaran!.forEach((fase) => {
+              const niceName = fase.nama === 'MEMAHAMI' ? 'Memahami'
+                : fase.nama === 'MENGAPLIKASI' ? 'Mengaplikasi'
+                : fase.nama === 'MEREFLEKSI' ? 'Merefleksi'
+                : fase.nama;
+              stepRows.push({
+                stage: `Inti — ${niceName}`,
+                durasi: fase.durasi || '',
+                isInti: true,
+                bullets: buildConcreteBullets(fase.sintaks || []),
+                prinsip: collectPrinsip(fase.sintaks || [], fase.prinsip),
+              });
+            });
+          } else {
+            const intiKeg = Array.isArray(intiTahap?.kegiatan) ? intiTahap.kegiatan : [];
+            stepRows.push({
+              stage: 'Kegiatan Inti',
+              durasi: intiTahap?.durasi || '',
+              isInti: true,
+              bullets: intiKeg.length > 0
+                ? buildConcreteBullets(intiKeg)
+                : [{ title: formData.modelPembelajaran || 'Eksplorasi & Praktik', dur: '', desc: trimSentence(pemahaman_bermakna || `Eksplorasi konsep, diskusi kelompok, dan pengerjaan LKPD materi ${formData.materi || 'utama'}.`, 160) }],
+              prinsip: collectPrinsip(intiKeg, intiTahap?.prinsip),
+            });
+          }
+
+          // 3. Penutup
+          const penutupTahap = activeP.tahap_penutup;
+          const penutupKeg = Array.isArray(penutupTahap?.kegiatan) ? penutupTahap.kegiatan : [];
+          stepRows.push({
+            stage: 'Penutup',
+            durasi: penutupTahap?.durasi || '10 menit',
+            isInti: false,
+            bullets: penutupKeg.length > 0
+              ? buildConcreteBullets(penutupKeg)
+              : [{ title: 'Refleksi & Penutup', dur: '', desc: 'Menyusun kesimpulan bersama, refleksi singkat pengalaman belajar, apresiasi, dan doa penutup.' }],
+            prinsip: collectPrinsip(penutupKeg, penutupTahap?.prinsip),
+          });
+
+          // Build concrete Section III summaries from asesmenData, lkpdData, tindakLanjutData, materiData
+          const aData = asesmenData as any;
+          const diagSummary = aData?.asesmen_awal?.items?.length > 0
+            ? trimSentence(`Pertanyaan awal & cek kesiapan belajar (${aData.asesmen_awal.items.length} indikator): ${aData.asesmen_awal.items[0]?.pertanyaan || aData.asesmen_awal.items[0]?.indikator || ''}`, 155)
+            : `Pertanyaan pemantik lisan & cek kesiapan belajar murid terkait ${formData.materi || 'materi'}.`;
+
+          const lkpdTitle = (lkpdData as any)?.judul_lkpd || (lkpdData as any)?.aktivitas_utama?.[0]?.judul;
+          const formSummary = aData?.asesmen_proses?.rubrik?.length > 0
+            ? trimSentence(`Observasi diskusi${lkpdTitle ? `, pengerjaan LKPD (${lkpdTitle})` : ''}, rubrik kinerja (${aData.asesmen_proses.rubrik.map((r: any) => r.aspek || r.kriteria).filter(Boolean).slice(0, 3).join(', ')}), serta penilaian diri/sejawat.`, 165)
+            : `Observasi diskusi kelompok${lkpdTitle ? `, analisis LKPD (${trimSentence(lkpdTitle, 50)})` : ', lembar kerja murid'}, dan umpan balik formatif selama proses belajar.`;
+
+          const sumCount = aData?.asesmen_akhir?.soal?.length || (bankSoalData as any)?.daftar_soal?.length || 0;
+          const sumSummary = sumCount > 0
+            ? trimSentence(`Evaluasi tertulis ${sumCount} butir soal mengenai ${formData.materi || 'materi pokok'}${aData?.asesmen_akhir?.soal?.[0]?.pertanyaan ? ` (mis. ${trimSentence(aData.asesmen_akhir.soal[0].pertanyaan, 70)})` : ''}.`, 165)
+            : `Tes/penugasan akhir untuk mengukur ketercapaian TP pada materi ${formData.materi || 'pokok'} sesuai rubrik penilaian.`;
+
+          const remSummary = tindakLanjutData?.remedial
+            ? trimSentence(tindakLanjutData.remedial, 165)
+            : `Bimbingan kelompok kecil terarah dengan contoh visual/bertahap serta latihan terbimbing untuk murid yang belum tuntas.`;
+
+          const pengSummary = tindakLanjutData?.pengayaan
+            ? trimSentence(tindakLanjutData.pengayaan, 165)
+            : `Tantangan analisis mandiri / proyek mini penerapan ${formData.materi || 'materi'} dalam konteks nyata bagi murid cepat paham.`;
+
+          const mediaList = [
+            (materiData as any)?.judul_materi ? `Bahan Ajar "${trimSentence((materiData as any).judul_materi, 45)}"` : `Bahan Ajar ${formData.materi || formData.mataPelajaran}`,
+            'LKPD',
+            `Buku Siswa ${formData.mataPelajaran} ${formattedKelasLabel}`,
+            ...(pemanfaatanDigitalItems.slice(0, 1).map((d) => trimSentence(d.value, 55))),
+          ].filter(Boolean).join(', ');
+
+          return (
+            <div>
+              {/* 1. Hero Header Banner (2 Kolom) */}
+              <table className="r1-hero">
+                <tbody>
+                  <tr>
+                    <td style={{ width: '80%', padding: '8px 10px 8px 0' }}>
+                      <div style={{ fontSize: '7.6pt', fontWeight: 800, color: '#0F766E', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: '2px' }}>
+                        RPP RINGKAS 1 HALAMAN &bull; PERTEMUAN {activePertemuanNum} DARI {totalPertemuanCount}
+                      </div>
+                      <h1 style={{ fontSize: '14pt', fontWeight: 800, color: '#1B365D', margin: 0, textTransform: 'uppercase', lineHeight: 1.15 }}>
+                        MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
+                      </h1>
+                      <div style={{ fontStyle: 'italic', fontSize: '8.3pt', color: '#475569', marginTop: '2px' }}>
+                        Materi: {formData.materi || formData.subMateri || '-'} &nbsp;|&nbsp; {formattedKelasLabel} / Fase {formData.fase || '-'} &nbsp;|&nbsp; Alokasi: {activeDurasi} Menit (Total {totalPertemuanCount} Pertemuan / {totalDurasiAll} Menit)
+                      </div>
+                    </td>
+                    <td style={{ width: '20%', backgroundColor: '#1B365D', color: '#ffffff', textAlign: 'center', padding: '8px 6px' }}>
+                      <div style={{ fontSize: '8.2pt', fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1.25 }}>
+                        {isKbc ? 'KBC KEMENAG' : 'KURIKULUM MERDEKA'}
+                      </div>
+                      <div style={{ fontSize: '7.3pt', fontStyle: 'italic', color: '#99F6E4', marginTop: '2px' }}>
+                        {isKbc ? 'Berbasis Cinta' : 'Deep Learning'}
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* 2. Grid Identitas & Desain Pembelajaran (4 Kolom Compact) */}
+              <table className="r1-meta" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '13%' }} />
+                  <col style={{ width: '28%' }} />
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '44%' }} />
+                </colgroup>
+                <tbody>
+                  <tr>
+                    <td className="r1-lbl">Penyusun</td>
+                    <td>: {formData.namaPenyusun || '-'}</td>
+                    <td className="r1-lbl">Model</td>
+                    <td>: {formData.modelPembelajaran || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td className="r1-lbl">Sekolah</td>
+                    <td>: {formData.sekolah || '-'}</td>
+                    <td className="r1-lbl">Metode</td>
+                    <td>: {metodeCompact}</td>
+                  </tr>
+                  <tr>
+                    <td className="r1-lbl">Semester</td>
+                    <td>: {formData.semester || '-'}</td>
+                    <td className="r1-lbl">Profil Lulusan</td>
+                    <td>: {dplCompact}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* 3. I. Tujuan Pembelajaran & Pemahaman Bermakna */}
+              <div className="r1-sec-bar">I. TUJUAN PEMBELAJARAN &amp; PEMAHAMAN BERMAKNA</div>
+              <div className="r1-tp-card">
+                <div style={{ marginBottom: pemahaman_bermakna ? '4px' : 0, textAlign: 'justify' }}>
+                  <strong style={{ color: '#1B365D' }}>{tpLabelCount}:</strong> {tpCompactText}
+                </div>
+                {pemahaman_bermakna && (
+                  <div style={{ fontStyle: 'italic', color: '#334155', textAlign: 'justify' }}>
+                    <strong style={{ color: '#0F766E', fontStyle: 'normal' }}>Pemahaman Bermakna:</strong> {trimSentence(pemahaman_bermakna, 220)}
+                  </div>
+                )}
+              </div>
+
+              {/* 4. II. Langkah Pembelajaran — Pertemuan Aktif (17% | 70% | 13%) */}
+              <div className="r1-sec-bar">
+                II. LANGKAH PEMBELAJARAN &mdash; PERTEMUAN {activePertemuanNum} ({activeDurasi} MENIT)
+              </div>
+              <table className="r1-steps" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '70%' }} />
+                  <col style={{ width: '13%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left' }}>TAHAP &amp; DURASI</th>
+                    <th style={{ textAlign: 'left' }}>
+                      AKTIVITAS INTI GURU &amp; MURID{formData.modelPembelajaran ? ` (MODEL: ${formData.modelPembelajaran.toUpperCase()})` : ''}
+                    </th>
+                    <th style={{ textAlign: 'center' }}>PRINSIP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stepRows.map((row) => (
+                    <tr key={row.stage}>
+                      <td className={row.isInti ? 'r1-stage-inti' : 'r1-stage-pend'}>
+                        <div style={{ fontWeight: 700 }}>{row.stage}</div>
+                        {row.durasi && <div style={{ fontSize: '7.6pt', color: '#475569' }}>({row.durasi})</div>}
+                      </td>
+                      <td>
+                        {row.bullets.map((b, bIdx) => (
+                          <div key={bIdx} style={{ marginBottom: bIdx < row.bullets.length - 1 ? '3px' : 0, textAlign: 'justify' }}>
+                            <strong style={{ color: row.isInti ? '#0F766E' : '#1B365D' }}>&bull; {b.title}{b.dur}:</strong> {b.desc}
+                          </div>
+                        ))}
+                      </td>
+                      <td className="r1-prinsip">{row.prinsip}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* 5. III. Asesmen Pembelajaran & Tindak Lanjut (Grid 2 Kolom) */}
+              <div className="r1-sec-bar">III. ASESMEN PEMBELAJARAN &amp; TINDAK LANJUT</div>
+              <table className="r1-assess" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '50%' }} />
+                  <col style={{ width: '50%' }} />
+                </colgroup>
+                <tbody>
+                  <tr>
+                    <td style={{ backgroundColor: '#ffffff' }}>
+                      <div style={{ fontWeight: 800, color: '#1B365D', fontSize: '7.9pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        ASESMEN (DIAGNOSTIK &bull; FORMATIF &bull; SUMATIF)
+                      </div>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                        <strong>&bull; Diagnostik (Awal):</strong> {diagSummary}
+                      </div>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                        <strong>&bull; Formatif (Proses):</strong> {formSummary}
+                      </div>
+                      <div style={{ textAlign: 'justify' }}>
+                        <strong>&bull; Sumatif (Akhir):</strong> {sumSummary}
+                      </div>
+                    </td>
+                    <td style={{ backgroundColor: '#FFFBEB' }}>
+                      <div style={{ fontWeight: 800, color: '#B45309', fontSize: '7.9pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        TINDAK LANJUT &amp; MEDIA BELAJAR
+                      </div>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                        <strong>&bull; Remedial:</strong> {remSummary}
+                      </div>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                        <strong>&bull; Pengayaan:</strong> {pengSummary}
+                      </div>
+                      <div style={{ textAlign: 'justify' }}>
+                        <strong>&bull; Media &amp; Sumber:</strong> {mediaList}.
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* 6. Blok Pengesahan (2 Kolom Compact, break-inside: avoid) */}
+              {isModulComplete && (
+                <table className="r1-sig borderless-layout sig-block">
+                  <tbody>
+                    <tr>
+                      <td style={{ width: '50%' }}>
+                        Mengetahui,<br />
+                        <strong>Kepala Sekolah</strong>
+                        <br /><br /><br />
+                        <strong style={{ textDecoration: 'underline' }}>{formData.kepalaSekolah || '...........................'}</strong><br />
+                        <span style={{ fontSize: '7.8pt', color: '#475569' }}>NIP. {formData.nipKepalaSekolah || '-'}</span>
+                      </td>
+                      <td style={{ width: '50%' }}>
+                        &nbsp;<br />
+                        <strong>Guru Mata Pelajaran</strong>
+                        <br /><br /><br />
+                        <strong style={{ textDecoration: 'underline' }}>{formData.namaPenyusun || '...........................'}</strong><br />
+                        <span style={{ fontSize: '7.8pt', color: '#475569' }}>NIP. {formData.nipPenyusun || '-'}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              )}
+            </div>
+          );
+        })() : (
+        <>
         {/* Header: Letterhead OR Theme-Specific Hero Banner */}
         {isLetterheadEnabled && letterheadUrl ? (
           <div
@@ -1221,29 +1587,137 @@ export const DocumentPreview = ({
         )}
 
         {!isPanduan && (isPerPertemuan || isModular) && (
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', fontSize: '10.5pt' }}>
-            <tbody>
-              <tr>
-                <td colSpan={2} style={{ borderBottom: '2px solid black', paddingBottom: '4px', fontWeight: 'bold', fontSize: '12pt' }}>I. IDENTIFIKASI DASAR</td>
-              </tr>
-              <tr>
-                <td style={{ padding: '6px 0', width: '30%', verticalAlign: 'top', fontWeight: 'bold' }}>Penyusun & Sekolah</td>
-                <td style={{ padding: '6px 0', verticalAlign: 'top' }}>{formData.namaPenyusun} — {formData.sekolah}</td>
-              </tr>
-              <tr>
-                <td style={{ borderTop: '1px solid #e2e8f0', padding: '6px 0', verticalAlign: 'top', fontWeight: 'bold' }}>Mata Pelajaran</td>
-                <td style={{ borderTop: '1px solid #e2e8f0', padding: '6px 0', verticalAlign: 'top' }}>{formData.mataPelajaran} (Kelas {formData.kelas} / Fase {formData.fase})</td>
-              </tr>
-              <tr>
-                <td style={{ borderTop: '1px solid #e2e8f0', padding: '6px 0', verticalAlign: 'top', fontWeight: 'bold' }}>Materi Pokok</td>
-                <td style={{ borderTop: '1px solid #e2e8f0', padding: '6px 0', verticalAlign: 'top' }}>{formData.materi} {formData.subMateri && `- ${formData.subMateri}`}</td>
-              </tr>
-              <tr>
-                <td style={{ borderTop: '1px solid #e2e8f0', padding: '6px 0', verticalAlign: 'top', fontWeight: 'bold' }}>Alokasi Waktu</td>
-                <td style={{ borderTop: '1px solid #e2e8f0', padding: '6px 0', verticalAlign: 'top' }}>{formData.pertemuan.length} Pertemuan ({getTotalDurasi(formData)} Menit)</td>
-              </tr>
-            </tbody>
-          </table>
+          <div style={{ marginBottom: '20px', fontSize: '10.5pt', lineHeight: 1.55 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #1e293b', marginBottom: '18px', fontSize: '10.5pt', tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '72%' }} />
+              </colgroup>
+              <tbody>
+                <tr style={{ backgroundColor: '#f1f5f9' }}>
+                  <td colSpan={2} style={{ border: '1px solid #1e293b', padding: '7px 10px', fontWeight: 'bold', fontSize: '11.5pt' }}>I. IDENTIFIKASI DASAR</td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top', fontWeight: 'bold', backgroundColor: '#f8fafc' }}>Penyusun &amp; Sekolah</td>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top' }}>
+                    {[formData.namaPenyusun, formData.sekolah].filter(Boolean).join(' — ') || '-'}
+                  </td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top', fontWeight: 'bold', backgroundColor: '#f8fafc' }}>Mata Pelajaran</td>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top' }}>
+                    {formData.mataPelajaran || '-'} ({formattedKelasLabel} / Fase {formData.fase || '-'})
+                  </td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top', fontWeight: 'bold', backgroundColor: '#f8fafc' }}>Materi Pokok</td>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top' }}>
+                    {formData.materi || '-'}{formData.subMateri ? ` — ${formData.subMateri}` : ''}
+                  </td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top', fontWeight: 'bold', backgroundColor: '#f8fafc' }}>Semester &amp; Alokasi Waktu</td>
+                  <td style={{ border: '1px solid #cbd5e1', padding: '6px 10px', verticalAlign: 'top' }}>
+                    {formData.semester ? `Semester ${formData.semester} • ` : ''}{formData.pertemuan.length} Pertemuan ({getTotalDurasi(formData)} Menit)
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            {identifikasiMuridItems.length > 0 && (
+              <>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>II. IDENTIFIKASI MURID</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
+                    {identifikasiMuridItems.map((item) => (
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+
+            {jenisPengetahuanItems.length > 0 && (
+              <>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>III. JENIS PENGETAHUAN MATERI</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
+                    {jenisPengetahuanItems.map((item) => (
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+
+            <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>IV. INTEGRASI NILAI &amp; KARAKTER</h3>
+            <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '3%' }} />
+                <col style={{ width: '69%' }} />
+              </colgroup>
+              <tbody>
+                <tr style={{ border: 'none' }}>
+                  <td style={{ border: 'none', padding: '3px 4px', fontWeight: 600, verticalAlign: 'top' }}>Nilai Karakter</td>
+                  <td style={{ border: 'none', padding: '3px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                  <td style={{ border: 'none', padding: '3px 4px', verticalAlign: 'top' }}>{formData.nilaiKarakter && formData.nilaiKarakter.length > 0 ? formData.nilaiKarakter.join(', ') : '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>V. DIMENSI PROFIL LULUSAN</h3>
+            <div style={{ paddingLeft: '6px', marginBottom: '16px' }}>
+              {formData.dimensiProfilLulusan && formData.dimensiProfilLulusan.length > 0 ? (
+                <ul style={{ margin: '4px 0', paddingLeft: '20px', listStyleType: 'disc' }}>
+                  {formData.dimensiProfilLulusan.map((kode, idx) => {
+                    const dpl = DPL_OPTIONS.find(d => d.kode === kode);
+                    const desc = formData.dimensiProfilLulusanDeskripsi?.[kode];
+                    return (
+                      <li key={idx} style={{ marginBottom: desc ? '6px' : '2px', textAlign: 'justify' }}>
+                        <strong>{kode}: {dpl?.nama || kode}</strong>
+                        {desc && <span> &mdash; {desc}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div>{formData.profilLulusan && formData.profilLulusan.length > 0 ? formData.profilLulusan.join(', ') : '-'}</div>
+              )}
+            </div>
+
+            {formData.kurikulum === 'kbc' && (
+              <>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>V-B. TOPIK PANCA CINTA (KBC)</h3>
+                <div style={{ paddingLeft: '6px', marginBottom: '16px' }}>
+                  <div style={{ marginBottom: '4px' }}><strong>Elemen Cinta:</strong> {(formData as any).topikPancaCinta?.length > 0 ? (formData as any).topikPancaCinta.join(', ') : '-'}</div>
+                  {(formData as any).materiIntegrasiKBC && (
+                    <div style={{ marginTop: '6px', textAlign: 'justify' }}>
+                      <strong>Materi Integrasi KBC:</strong> {formatRichText((formData as any).materiIntegrasiKBC)}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         )}
 
         {!isPanduan && isMinimalis && (
@@ -1860,14 +2334,23 @@ export const DocumentPreview = ({
 
             {lintasDisiplinItems.length > 0 && (
               <>
-                <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>VII. LINTAS DISIPLIN ILMU</h3>
-                <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-                  <ul style={{ margin: '0', paddingLeft: '20px' }}>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>VII. LINTAS DISIPLIN ILMU</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
                     {lintasDisiplinItems.map((item) => (
-                      <li key={item.label}><strong>{item.label}:</strong> {item.value}</li>
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
                     ))}
-                  </ul>
-                </div>
+                  </tbody>
+                </table>
               </>
             )}
           </div>
@@ -2037,43 +2520,70 @@ export const DocumentPreview = ({
         {/* Minimalis layout for VIII, IX, X */}
         {!isPanduan && !isRingkasan && (
           isNarasi && (kemitraanItems.length > 0 || lingkunganItems.length > 0 || pemanfaatanDigitalItems.length > 0) && (
-          <div style={{ marginBottom: '20px' }}>
+          <div style={{ marginBottom: '20px', fontSize: '10.5pt', lineHeight: 1.55 }}>
             {kemitraanItems.length > 0 && (
               <>
-                <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>VIII. KEMITRAAN PEMBELAJARAN</h3>
-                <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-                  <ul style={{ margin: '0', paddingLeft: '20px' }}>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>VIII. KEMITRAAN PEMBELAJARAN</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
                     {kemitraanItems.map((item) => (
-                      <li key={item.label}><strong>{item.label}:</strong> {item.value}</li>
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
                     ))}
-                  </ul>
-                </div>
+                  </tbody>
+                </table>
               </>
             )}
 
             {lingkunganItems.length > 0 && (
               <>
-                <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>IX. LINGKUNGAN PEMBELAJARAN</h3>
-                <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-                  <ul style={{ margin: '0', paddingLeft: '20px' }}>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>IX. LINGKUNGAN PEMBELAJARAN</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
                     {lingkunganItems.map((item) => (
-                      <li key={item.label}><strong>{item.label}:</strong> {item.value}</li>
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
                     ))}
-                  </ul>
-                </div>
+                  </tbody>
+                </table>
               </>
             )}
 
             {pemanfaatanDigitalItems.length > 0 && (
               <>
-                <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>X. PEMANFAATAN DIGITAL</h3>
-                <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-                  <ul style={{ margin: '0', paddingLeft: '20px' }}>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px' }}>X. PEMANFAATAN DIGITAL</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
                     {pemanfaatanDigitalItems.map((item) => (
-                      <li key={item.label}><strong>{item.label}:</strong> {item.value}</li>
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
                     ))}
-                  </ul>
-                </div>
+                  </tbody>
+                </table>
               </>
             )}
           </div>
@@ -2334,6 +2844,8 @@ export const DocumentPreview = ({
             </tr>
           </tbody>
         </table>
+        )}
+        </>
         )}
       </div>
 

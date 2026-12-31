@@ -1075,13 +1075,13 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
                     } as unknown as GeneratedSteps)
                   : undefined
               }
-              lkpdData={jenis === "lkpd" ? (dokumen as LKPDData) : undefined}
-              asesmenData={jenis === "asesmen" ? (dokumen as AsesmenData) : undefined}
-              materiData={jenis === "materi" ? (dokumen as MateriData) : undefined}
+              lkpdData={(jenis === "lkpd" ? dokumen : v2Aktif?.dokumen.lkpd) as LKPDData | undefined}
+              asesmenData={(jenis === "asesmen" ? dokumen : v2Aktif?.dokumen.asesmen) as AsesmenData | undefined}
+              materiData={(jenis === "materi" ? dokumen : v2Aktif?.dokumen.materi) as MateriData | undefined}
               tindakLanjutData={
-                jenis === "refleksi" ? (dokumen as TindakLanjutData) : undefined
+                (jenis === "refleksi" ? dokumen : v2Aktif?.dokumen.refleksi) as TindakLanjutData | undefined
               }
-              bankSoalData={ jenis === "soal" ? (dokumen as BankSoalData) : undefined } isModulComplete={true} v2Mode={true}
+              bankSoalData={(jenis === "soal" ? dokumen : v2Aktif?.dokumen.soal) as BankSoalData | undefined} isModulComplete={true} v2Mode={true}
               generatedImage={null}
               soalImage={null}
               letterheadUrl={letterheadUrl}
@@ -1155,13 +1155,13 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
                     } as unknown as GeneratedSteps)
                   : undefined
               }
-              lkpdData={activeJenis === "lkpd" ? (activeDoc as LKPDData) : undefined}
-              asesmenData={activeJenis === "asesmen" ? (activeDoc as AsesmenData) : undefined}
-              materiData={activeJenis === "materi" ? (activeDoc as MateriData) : undefined}
+              lkpdData={(activeJenis === "lkpd" ? activeDoc : v2Aktif?.dokumen.lkpd) as LKPDData | undefined}
+              asesmenData={(activeJenis === "asesmen" ? activeDoc : v2Aktif?.dokumen.asesmen) as AsesmenData | undefined}
+              materiData={(activeJenis === "materi" ? activeDoc : v2Aktif?.dokumen.materi) as MateriData | undefined}
               tindakLanjutData={
-                activeJenis === "refleksi" ? (activeDoc as TindakLanjutData) : undefined
+                (activeJenis === "refleksi" ? activeDoc : v2Aktif?.dokumen.refleksi) as TindakLanjutData | undefined
               }
-              bankSoalData={activeJenis === "soal" ? (activeDoc as BankSoalData) : undefined}
+              bankSoalData={(activeJenis === "soal" ? activeDoc : v2Aktif?.dokumen.soal) as BankSoalData | undefined}
               isModulComplete={true}
               v2Mode={true}
               isExportMode={true}

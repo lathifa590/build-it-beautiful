@@ -12,7 +12,7 @@ import { resetModulAutoFillFields } from './constants';
  * tidak relevan dengan materi (mis. "-", "—", "N/A", "Tidak ada", "Tidak relevan").
  */
 const EMPTY_PLACEHOLDER_RE =
-  /^(?:[-–—._/]+|n\/?a|none|null|nihil|kosong|tidak\s+ada|tidak\s+relevan|tidak\s+terkait|tidak\s+berlaku|tidak\s+diperlukan|belum\s+ada|belum\s+diperlukan)(?:\s*\([^)]*\))?\.?$/i;
+  /^(?:[-–—._/]+|n\/?a|none|null|nihil|kosong|tidak\s+ada|belum\s+ada)(?:\s*\([^)]*\))?\.?$|^(?:tidak\s+(?:relevan|terkait|berlaku|diperlukan)|belum\s+(?:relevan|diperlukan))\b/i;
 
 /**
  * Mengembalikan true hanya jika `value` adalah string berisi konten bermakna

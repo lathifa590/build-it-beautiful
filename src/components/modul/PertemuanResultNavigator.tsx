@@ -47,6 +47,10 @@ interface Props {
   className?: string;
   headerClassName?: string;
   bodyClassName?: string;
+  /** Slot kanan Baris 1 (sejajar pill Pertemuan 1..N — misal Kop, Fokus Preview, Export). */
+  row1RightSlot?: React.ReactNode;
+  /** Slot kanan Baris 2 (sejajar tab Modul..Refleksi — misal dropdown Tampilan). */
+  row2RightSlot?: React.ReactNode;
 }
 
 const statusClass: Record<StatusGenerateDokumen, string> = {
@@ -167,6 +171,8 @@ export const PertemuanResultNavigator = ({
   className = 'space-y-3',
   headerClassName = 'space-y-3',
   bodyClassName = '',
+  row1RightSlot,
+  row2RightSlot,
 }: Props) => {
   const [innerPertemuanId, setInnerPertemuanId] = useState<string>(
     result.pertemuan[0]?.id ?? '',
@@ -208,103 +214,118 @@ export const PertemuanResultNavigator = ({
     <>
     <div className={className}>
       <div className={headerClassName}>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          {result.pertemuan.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => selectPertemuan(p.id)}
-              className={`flex-shrink-0 px-3 py-1.5 text-xs font-bold rounded-md border-2 ${
-                p.id === aktif.id
-                  ? 'bg-primary text-primary-foreground border-foreground'
-                  : 'bg-card text-foreground border-foreground/30'
-              }`}
-            >
-              Pertemuan {p.nomor} · {p.durasiMenit} menit
-            </button>
-          ))}
-        </div>
+        {/* Baris 1: Pill Pertemuan (kiri) + Kontrol Kop / Fokus Preview / Export (kanan) */}
+        <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2">
+          <div className="flex flex-1 gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+            {result.pertemuan.map((p) => {
+              const isSelected = p.id === aktif.id;
+              const isCompact = result.pertemuan.length >= 5;
+              const label = isCompact
+                ? (isSelected ? `P${p.nomor} · ${p.durasiMenit} mnt` : `P${p.nomor}`)
+                : `Pertemuan ${p.nomor} · ${p.durasiMenit} mnt`;
 
-        {/* Tab jenis dokumen + tombol regenerate dropdown */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar items-center">
-          {JENIS_DOKUMEN_ORDER.map((jenis) => {
-            const jStatus = aktif.status[jenis] ?? 'idle';
-            const isCompleted = !!aktif.dokumen[jenis];
-            const isPending = jStatus === 'pending';
-            const isActive = jenis === currentJenis;
-
-            return (
-              <div key={jenis} className="flex items-center flex-shrink-0">
+              return (
                 <button
+                  key={p.id}
                   type="button"
-                  onClick={() => selectJenis(jenis)}
-                  className={`flex-shrink-0 px-3 py-1.5 text-xs font-bold rounded-l-md border-2 flex items-center gap-1.5 transition-all ${
-                    isCompleted && isActive ? 'rounded-r-none border-r-0' : 'rounded-md'
-                  } ${
-                    isActive
-                      ? 'bg-foreground text-background border-foreground'
-                      : 'bg-card text-foreground border-foreground/30'
+                  onClick={() => selectPertemuan(p.id)}
+                  title={`Pertemuan ${p.nomor} · ${p.durasiMenit} menit`}
+                  className={`flex-shrink-0 ${isCompact ? 'px-2.5' : 'px-3'} py-1 text-xs font-bold rounded-md border-2 ${
+                    isSelected
+                      ? 'bg-primary text-primary-foreground border-foreground'
+                      : 'bg-card text-foreground border-foreground/30 hover:border-foreground/60'
                   }`}
                 >
-                  {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {LABEL_DOKUMEN[jenis]}
-                  {!isPending && isCompleted && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" title="Selesai" />
-                  )}
-                  {!isPending && !isCompleted && jStatus === 'error' && (
-                    <span className="w-2 h-2 rounded-full bg-destructive flex-shrink-0" title="Gagal" />
-                  )}
+                  {label}
                 </button>
-
-                {/* Tombol dropdown regenerate — hanya saat tab aktif & sudah ada konten */}
-                {isActive && isCompleted && !isPending && onRetry && (
-                  <RegenDropdown
-                    isModul={jenis === 'modul'}
-                    onRegenerate={(mode) => handleRegenerate(jenis, mode)}
-                  />
-                )}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          {row1RightSlot}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span
-            className={`px-2 py-0.5 text-[11px] font-bold rounded-full ${statusClass[status]}`}
-          >
-            {LABEL_STATUS[status]}
-          </span>
-          {status === 'error' && onRetry && (
-            <button
-              type="button"
-              onClick={() => {
-                if (currentJenis === 'soal' && onOpenSoalModal) {
-                  onOpenSoalModal(aktif.id);
-                } else {
-                  onRetry(aktif.id, currentJenis);
-                }
-              }}
-              className="text-[11px] font-bold underline text-destructive hover:opacity-80"
+        {/* Baris 2: Tab Dokumen + Status Inline (kiri) + Pemilih Tampilan (kanan) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar items-center min-w-0">
+            {JENIS_DOKUMEN_ORDER.map((jenis) => {
+              const jStatus = aktif.status[jenis] ?? 'idle';
+              const isCompleted = !!aktif.dokumen[jenis];
+              const isPending = jStatus === 'pending';
+              const isActive = jenis === currentJenis;
+
+              return (
+                <div key={jenis} className="flex items-center flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => selectJenis(jenis)}
+                    className={`flex-shrink-0 px-2.5 py-1 text-xs font-bold rounded-l-md border-2 flex items-center gap-1.5 transition-all ${
+                      isCompleted && isActive ? 'rounded-r-none border-r-0' : 'rounded-md'
+                    } ${
+                      isActive
+                        ? 'bg-foreground text-background border-foreground'
+                        : 'bg-card text-foreground border-foreground/30 hover:border-foreground/60'
+                    }`}
+                  >
+                    {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {LABEL_DOKUMEN[jenis]}
+                    {!isPending && isCompleted && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" title="Selesai" />
+                    )}
+                    {!isPending && !isCompleted && jStatus === 'error' && (
+                      <span className="w-2 h-2 rounded-full bg-destructive flex-shrink-0" title="Gagal" />
+                    )}
+                  </button>
+
+                  {/* Tombol dropdown regenerate — hanya saat tab aktif & sudah ada konten */}
+                  {isActive && isCompleted && !isPending && onRetry && (
+                    <RegenDropdown
+                      isModul={jenis === 'modul'}
+                      onRegenerate={(mode) => handleRegenerate(jenis, mode)}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Status badge inline di samping tab dokumen (tidak memakan baris sendiri) */}
+            <span
+              className={`flex-shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full ${statusClass[status]}`}
             >
-              Coba lagi
-            </button>
-          )}
-          {status === 'idle' && !dokumen && onRetry && (
-            <button
-              type="button"
-              onClick={() => {
-                if (currentJenis === 'soal' && onOpenSoalModal) {
-                  onOpenSoalModal(aktif.id);
-                } else {
-                  onRetry(aktif.id, currentJenis);
-                }
-              }}
-              className="text-[11px] font-bold text-primary underline hover:opacity-80 flex items-center gap-1"
-            >
-              <Sparkles className="w-3 h-3" />
-              Generate sekarang
-            </button>
-          )}
+              {LABEL_STATUS[status]}
+            </span>
+            {status === 'error' && onRetry && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentJenis === 'soal' && onOpenSoalModal) {
+                    onOpenSoalModal(aktif.id);
+                  } else {
+                    onRetry(aktif.id, currentJenis);
+                  }
+                }}
+                className="flex-shrink-0 text-[11px] font-bold underline text-destructive hover:opacity-80"
+              >
+                Coba lagi
+              </button>
+            )}
+            {status === 'idle' && !dokumen && onRetry && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentJenis === 'soal' && onOpenSoalModal) {
+                    onOpenSoalModal(aktif.id);
+                  } else {
+                    onRetry(aktif.id, currentJenis);
+                  }
+                }}
+                className="flex-shrink-0 text-[11px] font-bold text-primary underline hover:opacity-80 flex items-center gap-1"
+              >
+                <Sparkles className="w-3 h-3" />
+                Generate sekarang
+              </button>
+            )}
+          </div>
+          {row2RightSlot}
         </div>
       </div>
 

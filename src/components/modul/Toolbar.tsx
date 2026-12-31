@@ -15,6 +15,8 @@ import {
   Calendar,
   RefreshCw,
   Sparkles,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TabButton, type RegenerateMode } from './TabButton';
@@ -94,6 +96,10 @@ interface ToolbarProps {
   onOpenV2Export?: () => void;
   /** Workspace mode: sembunyikan tab Perencanaan karena sudah ada di Workspace Planning. */
   hidePerencanaan?: boolean;
+  /** Compact inline controls only (digabung ke baris 1 PertemuanResultNavigator di V2). */
+  compactControlsOnly?: boolean;
+  isPreviewFullscreen?: boolean;
+  onTogglePreviewFullscreen?: () => void;
 }
 
 export const Toolbar = ({
@@ -142,6 +148,9 @@ export const Toolbar = ({
   v2Mode = false,
   onOpenV2Export,
   hidePerencanaan = false,
+  compactControlsOnly = false,
+  isPreviewFullscreen = false,
+  onTogglePreviewFullscreen,
 }: ToolbarProps) => {
   const lockOther = !isModulComplete;
   const lockTitle = lockOther ? 'Selesaikan semua pertemuan modul terlebih dahulu' : '';
@@ -262,6 +271,60 @@ export const Toolbar = ({
       <span className="leading-tight">{label}</span>
     </button>
   );
+
+  if (compactControlsOnly) {
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+        {quotaInfo && (quotaInfo.isTrial || quotaInfo.isOnboardingQuota) && (
+          <QuotaIndicator
+            remaining={quotaInfo.remaining}
+            limit={quotaInfo.limit}
+            isTrial={quotaInfo.isTrial}
+            isOnboardingQuota={quotaInfo.isOnboardingQuota}
+          />
+        )}
+        {onToggleLetterhead && onUploadLetterhead && onDeleteLetterhead && (
+          <LetterheadControl
+            letterheadUrl={letterheadUrl ?? null}
+            isEnabled={isLetterheadEnabled ?? false}
+            rawEnabled={rawLetterheadEnabled ?? false}
+            hasLetterhead={hasLetterhead ?? false}
+            isUploading={isUploadingLetterhead ?? false}
+            isDeleting={isDeletingLetterhead ?? false}
+            uploadError={letterheadUploadError}
+            onToggle={onToggleLetterhead}
+            onUpload={onUploadLetterhead}
+            onDelete={onDeleteLetterhead}
+          />
+        )}
+        {onTogglePreviewFullscreen && (
+          <Button
+            type="button"
+            variant={isPreviewFullscreen ? 'default' : 'outline'}
+            size="sm"
+            onClick={onTogglePreviewFullscreen}
+            className="hidden md:inline-flex border-2 border-foreground/30 text-xs h-8 px-2.5 gap-1.5"
+            title={isPreviewFullscreen ? 'Tampilkan panel form kiri' : 'Lebarkan preview (lipat panel form kiri)'}
+          >
+            {isPreviewFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span className="hidden xl:inline">{isPreviewFullscreen ? 'Tampilkan Form' : 'Fokus Preview'}</span>
+          </Button>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="border-2 border-foreground/30 text-xs h-8">
+              <FileDown className="w-3.5 h-3.5 mr-1" />
+              <span className="hidden sm:inline">Export</span>
+              <ChevronDown className="w-3 h-3 ml-1" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {renderExportItems()}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  }
 
   return (
     <>
