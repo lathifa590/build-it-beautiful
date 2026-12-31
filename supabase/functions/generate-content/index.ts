@@ -1379,11 +1379,11 @@ INSTRUKSI AUTO-FILL (PENTING!):
 Jika data berikut KOSONG atau "-", buatkan secara CERDAS berdasarkan konteks pembelajaran.
 ATURAN KONTEKSTUALITAS: setiap deskripsi WAJIB menyebut/memerujuk MATERI "${data.materi || data.tujuanPembelajaran || 'topik ini'}" secara spesifik. DILARANG memakai kalimat template generik yang berlaku untuk semua materi.
 
-1. IDENTIFIKASI MURID (jika kosong):
-   - aspekPengetahuanAwal: Analisis prerequisite knowledge untuk murid ${data.fase} sebelum mempelajari ${data.materi || data.tujuanPembelajaran || 'topik ini'}
-   - aspekMinat: Kaitkan dengan minat umum anak usia ${data.fase} terkait ${data.mataPelajaran}
-   - aspekLatarBelakang: Karakteristik umum murid Indonesia fase ${data.fase}
-   - aspekKebutuhanBelajar: Kebutuhan berdasarkan CP dan model ${selectedModel}
+1. IDENTIFIKASI MURID (jika kosong) — WAJIB sesuai usia & tingkat perkembangan murid Kelas ${data.kelas || '-'} / Fase ${data.fase || '-'}:
+   - aspekPengetahuanAwal: Analisis prerequisite knowledge untuk murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'}) sebelum mempelajari ${data.materi || data.tujuanPembelajaran || 'topik ini'}
+   - aspekMinat: Kaitkan dengan minat umum murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'}) terkait ${data.mataPelajaran}
+   - aspekLatarBelakang: Karakteristik umum murid Indonesia Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'})
+   - aspekKebutuhanBelajar: Kebutuhan belajar murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'}) berdasarkan CP dan model ${selectedModel}
 
 2. JENIS PENGETAHUAN MATERI (jika kosong) — sebutkan istilah/konsep/istilah langkah SPESIFIK dari materi:
    - faktual: Data, fakta, terminologi terkait topik
@@ -1560,11 +1560,11 @@ ${distribusiInfo}
 INSTRUKSI AUTO-FILL (PENTING!):
 Karena beberapa field Identifikasi Murid atau Jenis Pengetahuan materi masih kosong, WAJIB hasilkan field 'auto_generated' secara cerdas berdasarkan konteks pembelajaran:
 
-1. IDENTIFIKASI MURID:
-   - aspekPengetahuanAwal: Analisis prerequisite knowledge
-   - aspekMinat: Kaitkan dengan minat umum anak
-   - aspekLatarBelakang: Karakteristik umum murid
-   - aspekKebutuhanBelajar: Kebutuhan berdasarkan CP dan model
+1. IDENTIFIKASI MURID — WAJIB sesuai usia & tingkat perkembangan murid Kelas ${data.kelas || '-'} / Fase ${data.fase || '-'}:
+   - aspekPengetahuanAwal: Analisis prerequisite knowledge murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'})
+   - aspekMinat: Kaitkan dengan minat umum murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'}) terkait ${data.mataPelajaran}
+   - aspekLatarBelakang: Karakteristik umum murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'})
+   - aspekKebutuhanBelajar: Kebutuhan belajar murid Kelas ${data.kelas || '-'} (Fase ${data.fase || '-'}) berdasarkan CP dan model
 
 2. JENIS PENGETAHUAN MATERI:
    - faktual: Data, fakta, terminologi terkait topik
@@ -1801,11 +1801,11 @@ INSTRUKSI AUTO-FILL (PENTING!):
 Beberapa field masih kosong. WAJIB hasilkan field 'auto_generated' secara cerdas berdasarkan konteks pembelajaran.
 ATURAN KONTEKSTUALITAS: setiap deskripsi WAJIB menyebut/memerujuk MATERI "${pData.materi || pData.tujuanPembelajaran || 'topik ini'}" secara spesifik. DILARANG memakai kalimat template generik yang berlaku untuk semua materi.
 
-1. IDENTIFIKASI MURID:
-   - aspekPengetahuanAwal: Analisis prerequisite knowledge
-   - aspekMinat: Kaitkan dengan minat umum anak
-   - aspekLatarBelakang: Karakteristik umum murid
-   - aspekKebutuhanBelajar: Kebutuhan berdasarkan CP dan model
+1. IDENTIFIKASI MURID — WAJIB sesuai usia & tingkat perkembangan murid Kelas ${pData.kelas || '-'} / Fase ${pData.fase || '-'}:
+   - aspekPengetahuanAwal: Analisis prerequisite knowledge murid Kelas ${pData.kelas || '-'} (Fase ${pData.fase || '-'})
+   - aspekMinat: Kaitkan dengan minat umum murid Kelas ${pData.kelas || '-'} (Fase ${pData.fase || '-'}) terkait ${pData.mataPelajaran}
+   - aspekLatarBelakang: Karakteristik umum murid Kelas ${pData.kelas || '-'} (Fase ${pData.fase || '-'})
+   - aspekKebutuhanBelajar: Kebutuhan belajar murid Kelas ${pData.kelas || '-'} (Fase ${pData.fase || '-'}) berdasarkan CP dan model
 
 2. JENIS PENGETAHUAN MATERI — sebutkan istilah/konsep SPESIFIK dari materi:
    - faktual: Data, fakta, terminologi terkait topik
