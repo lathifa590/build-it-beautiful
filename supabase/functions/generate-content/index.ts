@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildPertemuanContext } from "./pertemuan-context.ts";
 import { sanitizeJsonResponse, extractJsonFromResponse, parseGeneratedJson } from "../_shared/json-parser.ts";
-import { GEMINI_MODEL_CHAIN, discoverAvailableGeminiModels, isVertexExpressKey } from "../_shared/gemini-models.ts";
+import { GEMINI_MODEL_CHAIN, discoverAvailableGeminiModels, isVertexExpressKey, withModelThinkingConfig } from "../_shared/gemini-models.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -501,10 +501,14 @@ serve(async (req) => {
       }
     };
     
+    // Heavy document types get LOW thinking; fast planning/metadata types get MINIMAL thinking
+    const HEAVY_THINKING_TYPES = new Set(["modul", "modul-pertemuan", "lkpd", "asesmen", "materi", "bankSoal"]);
+    const defaultThinkingLevel = HEAVY_THINKING_TYPES.has(type) ? "LOW" : "MINIMAL";
+
     // Helper: Eksekusi request ke Gemini dengan multi-model fallback (429/404)
     // Now also supports multi-key fallback for user_api_keys pool
     const executeGeminiRequest = async (
-      requestBody: object, 
+      requestBody: Record<string, any>, 
       apiKeyToUse: string | string[], 
       modelChain: readonly string[]
     ): Promise<{ response: Response; usedModel: string; triedModels: string[] }> => {
@@ -521,13 +525,23 @@ serve(async (req) => {
           triedModels.push(`gemini/${model}/...${currentKey.slice(-4)}`);
           console.log(`Trying model: ${model} with key ending ...${currentKey.slice(-4)}`);
           
-          const response = await fetch(getGeminiEndpoint(model, currentKey), {
+          const payloadWithThinking = withModelThinkingConfig(requestBody, model, defaultThinkingLevel);
+          let response = await fetch(getGeminiEndpoint(model, currentKey), {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify(requestBody),
+            body: JSON.stringify(payloadWithThinking),
           });
+          if (response.status === 400 && payloadWithThinking !== requestBody) {
+            response = await fetch(getGeminiEndpoint(model, currentKey), {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(requestBody),
+            });
+          }
           
           lastResponse = response;
           lastModel = model;
@@ -742,20 +756,31 @@ serve(async (req) => {
           for (const model of GEMINI_MODEL_CHAIN) {
             const modelLabel = `gemini/${model}/...${entry.key.slice(-4)}`;
             triedAll.push(modelLabel);
-            const resp = await fetch(getGeminiEndpoint(model, entry.key), {
+            const baseBody = {
+              contents: [{ role: "user", parts: [{ text: `${strictSystemText}\n\n${strictUserText}` }] }],
+              generationConfig: {
+                temperature: 0.25,
+                maxOutputTokens: maxTokens,
+                responseMimeType: "application/json",
+              },
+            };
+            const bodyWithThinking = withModelThinkingConfig(baseBody, model, defaultThinkingLevel);
+            let resp = await fetch(getGeminiEndpoint(model, entry.key), {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({
-                contents: [{ role: "user", parts: [{ text: `${strictSystemText}\n\n${strictUserText}` }] }],
-                generationConfig: {
-                  temperature: 0.25,
-                  maxOutputTokens: maxTokens,
-                  responseMimeType: "application/json",
-                },
-              }),
+              body: JSON.stringify(bodyWithThinking),
             });
+            if (resp.status === 400 && bodyWithThinking !== baseBody) {
+              resp = await fetch(getGeminiEndpoint(model, entry.key), {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify(baseBody),
+              });
+            }
 
             if (!resp.ok) {
               const errorText = await resp.text();

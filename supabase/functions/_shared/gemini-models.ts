@@ -1,33 +1,68 @@
 // Centralized Gemini model fallback chain for all Edge Functions.
-// Prioritizes active Flash / Flash-Lite models for both existing & new Google AI Studio accounts,
-// including high-RPD free-tier models (gemini-3.1-flash-lite*) before legacy 2.5 fallbacks.
+// Prioritizes fastest high-RPD Free Tier models (gemini-3.1-flash-lite*: 15 RPM / 500 RPD)
+// that work on both existing & new Google AI Studio accounts, before lower-RPD/legacy fallbacks.
 export const GEMINI_MODEL_CHAIN: readonly string[] = [
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
-  "gemini-3-flash-preview",
   "gemini-3.1-flash-lite-preview",
   "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
 ];
 
+export type ThinkingSpeedLevel = "MINIMAL" | "LOW";
+
+/**
+ * Injects per-model thinkingConfig to avoid Gemini 3's slow default HIGH thinking mode
+ * (which causes 30–90s latency on simple JSON generation tasks).
+ * - Gemini 3.x uses thinkingLevel ("MINIMAL" | "LOW")
+ * - Gemini 2.5 uses thinkingBudget (0)
+ */
+export function withModelThinkingConfig(
+  body: Record<string, any>,
+  model: string,
+  level: ThinkingSpeedLevel = "MINIMAL"
+): Record<string, any> {
+  const genCfg = { ...(body.generationConfig || {}) };
+  if (model.startsWith("gemini-3")) {
+    genCfg.thinkingConfig = { thinkingLevel: level };
+  } else if (model.startsWith("gemini-2.5")) {
+    genCfg.thinkingConfig = { thinkingBudget: 0 };
+  } else {
+    return body;
+  }
+  return { ...body, generationConfig: genCfg };
+}
+
 export const isVertexExpressKey = (key: string): boolean => key.trim().startsWith("AQ.");
 
 /**
- * Calls Gemini generateContent with automatic fallback across GEMINI_MODEL_CHAIN on 404/429/503.
+ * Calls Gemini generateContent with automatic fallback across GEMINI_MODEL_CHAIN on 404/429/503,
+ * with minimal thinkingConfig for low latency and automatic 400 retry without thinkingConfig.
  */
-export async function fetchGeminiWithFallback(apiKey: string, body: object): Promise<Response> {
+export async function fetchGeminiWithFallback(
+  apiKey: string,
+  body: Record<string, any>,
+  thinkingLevel: ThinkingSpeedLevel = "MINIMAL"
+): Promise<Response> {
   let lastResp: Response | null = null;
   for (const model of GEMINI_MODEL_CHAIN) {
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-      {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const bodyWithThinking = withModelThinkingConfig(body, model, thinkingLevel);
+    let resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyWithThinking),
+    });
+    if (resp.status === 400 && bodyWithThinking !== body) {
+      resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      }
-    );
+      });
+    }
     lastResp = resp;
     if (resp.ok || (resp.status !== 404 && resp.status !== 429 && resp.status !== 503)) {
       return resp;
