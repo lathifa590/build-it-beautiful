@@ -56,7 +56,7 @@ export const SaveProfileModal = ({
   onIdentifikasiChange,
 }: SaveProfileModalProps) => {
   const isCreateMode = mode === 'create';
-  const kelasOptions = FASE_KELAS_MAP[identifikasiData?.fase || 'A'] || [];
+  const kelasOptions = FASE_KELAS_MAP[identifikasiData?.fase || ''] || [];
 
   const handleFaseChange = (newFase: string) => {
     onIdentifikasiChange?.('fase', newFase);
@@ -207,6 +207,7 @@ export const SaveProfileModal = ({
                       onChange={(e) => handleFaseChange(e.target.value)}
                       className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
+                      <option value="">-- Pilih Fase --</option>
                       {['A', 'B', 'C', 'D', 'E', 'F'].map((f) => (
                         <option key={f} value={f}>
                           Fase {f}

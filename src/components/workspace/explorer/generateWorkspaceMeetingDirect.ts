@@ -129,6 +129,13 @@ export const generateWorkspaceMeetingDirect = async (
     const teacherProfile = teacherProfileResult.data as any;
     const profile = profileResult.data as any;
 
+    if (!workspace.phase || !workspace.phase.trim()) {
+      return {
+        success: false,
+        error: 'Fase belum diatur pada Workspace ini. Pilih Fase terlebih dahulu sebelum generate.',
+      };
+    }
+
     const jpDuration = workspace.jp_duration_minutes ||
       (workspace.phase === 'F' || workspace.phase === 'E' ? 45 : workspace.phase === 'D' ? 40 : 35);
     const genSettings = (workspace.generation_settings || {}) as any;

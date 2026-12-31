@@ -367,8 +367,11 @@ export const FormSection = ({
             name="fase"
             value={formData.fase}
             onChange={onInputChange}
-            className={inputStyle}
+            required
+            aria-required="true"
+            className={`${inputStyle} ${!formData.fase ? 'border-primary/80 text-muted-foreground' : ''}`}
           >
+            <option value="">Pilih Fase *</option>
             {faseOptions.map((f) => (
               <option key={f} value={f}>
                 Fase {f}
@@ -379,9 +382,10 @@ export const FormSection = ({
             name="kelas"
             value={formData.kelas}
             onChange={onInputChange}
-            className={`${inputStyle} col-span-2`}
+            disabled={!formData.fase}
+            className={`${inputStyle} col-span-2 disabled:opacity-60`}
           >
-            <option value="">Pilih Kelas</option>
+            <option value="">{formData.fase ? 'Pilih Kelas' : 'Pilih Fase dulu'}</option>
             {(FASE_KELAS_MAP[formData.fase] || []).map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}

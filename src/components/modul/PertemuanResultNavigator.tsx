@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, RefreshCw, ChevronDown, Maximize2, AlignJustify, AlertTriangle, Sparkles, FileText } from 'lucide-react';
+import { Loader2, RefreshCw, ChevronDown, Maximize2, AlignJustify, AlertTriangle, Sparkles, FileText, ShieldCheck } from 'lucide-react';
+import type { RppAuditSummary } from '@/components/modul/RppAuditPanel';
 import type {
   GenerationResultV2,
   JenisDokumenPertemuan,
@@ -51,6 +52,10 @@ interface Props {
   row1RightSlot?: React.ReactNode;
   /** Slot kanan Baris 2 (sejajar tab Modul..Refleksi — misal dropdown Tampilan). */
   row2RightSlot?: React.ReactNode;
+  /** Callback saat tombol "Audit" di deretan tab dokumen diklik. */
+  onOpenAudit?: () => void;
+  /** Ringkasan hasil audit pertemuan aktif untuk badge pada tombol "Audit". */
+  auditSummary?: RppAuditSummary | null;
 }
 
 const statusClass: Record<StatusGenerateDokumen, string> = {
@@ -173,6 +178,8 @@ export const PertemuanResultNavigator = ({
   bodyClassName = '',
   row1RightSlot,
   row2RightSlot,
+  onOpenAudit,
+  auditSummary,
 }: Props) => {
   const [innerPertemuanId, setInnerPertemuanId] = useState<string>(
     result.pertemuan[0]?.id ?? '',
@@ -286,6 +293,46 @@ export const PertemuanResultNavigator = ({
                 </div>
               );
             })}
+
+            {/* Tombol Audit RPP di deretan tab dokumen */}
+            {onOpenAudit && (
+              <button
+                type="button"
+                onClick={onOpenAudit}
+                title={
+                  auditSummary
+                    ? auditSummary.isStale
+                      ? 'Hasil audit usang — klik untuk cek ulang'
+                      : auditSummary.verdict === 'siap_dipakai'
+                        ? 'Audit RPP: Siap dipakai'
+                        : auditSummary.verdict === 'perlu_revisi'
+                          ? `Audit RPP: ${auditSummary.blockingCount} temuan kritis/penting`
+                          : 'Audit RPP: Baru dicek sebagian'
+                    : 'Audit RPP Pertemuan Aktif'
+                }
+                className={`flex-shrink-0 px-2.5 py-1 text-xs font-bold rounded-md border-2 flex items-center gap-1.5 transition-colors ${
+                  auditSummary?.verdict === 'perlu_revisi'
+                    ? 'bg-rose-50 text-rose-800 border-rose-500 hover:bg-rose-100'
+                    : auditSummary?.verdict === 'siap_dipakai' && !auditSummary.isStale
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-600 hover:bg-emerald-100'
+                      : 'bg-card text-foreground border-foreground/40 hover:border-foreground hover:bg-muted/60'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Audit</span>
+                {auditSummary && auditSummary.blockingCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-rose-600 text-white leading-tight">
+                    {auditSummary.blockingCount}
+                  </span>
+                )}
+                {auditSummary && auditSummary.blockingCount === 0 && auditSummary.isStale && (
+                  <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" title="Usang" />
+                )}
+                {auditSummary && auditSummary.blockingCount === 0 && !auditSummary.isStale && auditSummary.verdict === 'siap_dipakai' && (
+                  <span className="w-2 h-2 rounded-full bg-emerald-600 flex-shrink-0" title="Siap dipakai" />
+                )}
+              </button>
+            )}
 
             {/* Status badge inline di samping tab dokumen (tidak memakan baris sendiri) */}
             <span

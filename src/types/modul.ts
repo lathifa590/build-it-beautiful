@@ -133,6 +133,13 @@ export interface FormData {
   // Kalau TIDAK ADA (undefined) → aplikasi tetap pakai mode flat lama.
   // Lihat StrukturHierarki di bawah file ini.
   struktur?: StrukturHierarki;
+
+  /**
+   * Daftar key field yang terakhir diisi oleh AI Auto-fill (mis. "aspekMinat",
+   * "materiPengetahuan.faktual"). Disimpan bersama FormData agar penanda tetap
+   * bertahan setelah reload halaman maupun saat memuat profil/riwayat.
+   */
+  aiFilledFields?: string[];
 }
 
 export interface SoalTypeConfig {

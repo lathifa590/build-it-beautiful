@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { clearAllUserDraftForms } from '@/lib/autofill';
 
 type AppRole = 'admin' | 'user';
 
@@ -182,6 +183,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const signOut = async () => {
+    clearAllUserDraftForms();
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

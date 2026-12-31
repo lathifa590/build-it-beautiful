@@ -153,7 +153,7 @@ export const DEFAULT_FORM_DATA = {
   mataPelajaran: '',
   materi: '',
   subMateri: '',
-  fase: 'A',
+  fase: '',
   kelas: '',
   semester: '1 (Ganjil)',
   pertemuan: [{ nomorPertemuan: 1, durasi: '40' }],
@@ -208,6 +208,7 @@ export const DEFAULT_FORM_DATA = {
   kemitraan: '',
   lingkunganBelajar: [] as string[],
   pemanfaatanDigital: '',
+  aiFilledFields: [] as string[],
 };
 
 /**
@@ -241,6 +242,7 @@ export const resetModulAutoFillFields = (prev: FormData): FormData => ({
   kemitraan: '',
   lingkunganBelajar: [],
   pemanfaatanDigital: '',
+  aiFilledFields: [],
 });
 
 export const DEFAULT_SOAL_TYPE_CONFIG = {
