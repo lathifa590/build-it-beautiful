@@ -970,7 +970,11 @@ async function main() {
     process.exit(1);
   }
 
-  const cases = buildTestCases();
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlyIds = onlyArg
+    ? new Set(onlyArg.replace('--only=', '').split(',').map((s) => s.trim()).filter(Boolean))
+    : null;
+  const cases = buildTestCases().filter((tc) => !onlyIds || onlyIds.has(tc.id));
   const RUNS_PER_CASE = 3;
 
   for (const tc of cases) {
@@ -1051,7 +1055,7 @@ async function main() {
                 ? `LOLOS_VALIDATOR(${raw.bukti.length - (singleCheck.findings[0].bukti?.length ?? 0)} bukti dibuang satuan)`
                 : 'LOLOS_VALIDATOR';
             console.log(
-              `    #${i + 1} [${raw?.severity}|${raw?.status}] (${statusTag}) ${raw?.bagian}: ${raw?.masalah}`,
+              `    #${i + 1} [${raw?.severity}|${raw?.status}${raw?.unsur_hilang ? '|unsur_hilang' : ''}] (${statusTag}) ${raw?.bagian}: ${raw?.masalah}`,
             );
             if (raw?.kutipan) {
               console.log(`       kutipan: "${String(raw.kutipan).slice(0, 140)}"`);

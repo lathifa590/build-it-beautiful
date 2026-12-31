@@ -71,6 +71,8 @@ export interface AuditFinding {
   status: AuditStatus;
   bagian: string;
   kutipan: string;
+  /** Penanda terstruktur dari auditor AI bahwa temuan melaporkan unsur/bagian yang hilang (kutipan kosong). */
+  unsur_hilang?: boolean;
   masalah: string;
   saran: string;
   /** Bukti tambahan untuk temuan lintas dokumen (misal Modul vs LKPD vs Soal). */
@@ -1214,17 +1216,21 @@ const VALID_SEVERITIES = new Set<AuditSeverity>(['kritis', 'penting', 'saran']);
 const VALID_STATUSES = new Set<AuditStatus>(['salah', 'perlu_dicek']);
 const VALID_TABS = new Set<AuditDocTab>(['modul', 'lkpd', 'asesmen', 'soal', 'materi', 'refleksi']);
 
-/** Pola yang menandakan temuan memang melaporkan bagian/unsur yang hilang (boleh kutipan kosong). */
-const MISSING_ELEMENT_MASALAH_RE =
-  /(?:tidak\s+(?:ada|ditemukan|muncul|tampak|terlihat|tercantum|tersedia|terukur|dinilai|diukur|diajarkan|pernah\s+dinilai|disediakan|mencantumkan|memuat)|belum\s+(?:ada|tersedia|dinilai|diukur|terukur|muncul|tampak|terlihat|terisi|dicantumkan|diajarkan)|hilang|kosong|tanpa\s+(?:rubrik|instrumen|asesmen|penilaian)|hanya\s+(?:mengukur|menguji|berupa|menilai))/i;
+/** Pola nama bagian dokumen yang dikenal (untuk memvalidasi temuan unsur_hilang berkutipan kosong). */
+const KNOWN_BAGIAN_RE =
+  /\b(?:modul|lkpd|asesmen|soal|materi|refleksi|tindak\s+lanjut|langkah|kegiatan|pendahuluan|inti|penutup|tujuan\s+pembelajaran|tp\b|rubrik|penskoran|lintas\s+disiplin|dpl|profil\s+lulusan|identifikasi|pemahaman\s+bermakna|kisi|bacaan|glosarium|referensi|remedial|pengayaan)\b/i;
+
+export function isKnownAuditBagian(bagian: string): boolean {
+  return KNOWN_BAGIAN_RE.test((bagian || '').trim());
+}
 
 /**
  * Memvalidasi temuan mentah dari AI:
  * - Memastikan skema field wajib valid.
  * - Jika `kutipan` utama non-kosong: wajib ada di korpus (jika tidak ada -> temuan dibuang).
- * - Jika `kutipan` utama kosong (""): hanya diloloskan jika `masalah` jelas melaporkan unsur yang hilang/tidak ditemukan.
+ * - Jika `kutipan` utama kosong (""): hanya diloloskan jika auditor mengisi penanda terstruktur
+ *   `unsur_hilang: true` DAN `bagian` yang disebut merupakan seksi dokumen yang dikenal.
  * - Untuk `bukti[]` tambahan: item bukti yang kutipannya tidak cocok dibuang SATUAN (tidak membuang temuan utama yang kutipannya valid).
- *   Khusus jika `kutipan` utama kosong dan AI menyertakan `bukti[]` berkutipan tapi semuanya gagal cocok -> temuan dibuang.
  */
 export function validateAiFindings(
   rawItems: unknown[],
@@ -1244,6 +1250,7 @@ export function validateAiFindings(
     const status = String(obj.status || '').toLowerCase() as AuditStatus;
     const bagian = typeof obj.bagian === 'string' ? obj.bagian.trim() : '';
     const kutipan = typeof obj.kutipan === 'string' ? obj.kutipan.trim() : '';
+    const unsurHilang = obj.unsur_hilang === true;
     const masalah = typeof obj.masalah === 'string' ? obj.masalah.trim() : '';
     const saran = typeof obj.saran === 'string' ? obj.saran.trim() : '';
 
@@ -1258,13 +1265,15 @@ export function validateAiFindings(
       continue;
     }
 
-    // Verifikasi kutipan utama (kutipan kosong hanya boleh untuk bagian/unsur hilang)
+    // Verifikasi kutipan utama:
+    // - Non-kosong -> harus ada di korpus
+    // - Kosong -> wajib penanda terstruktur `unsur_hilang: true` AND `bagian` dikenal
     if (kutipan) {
       if (!verifyQuoteExistsInCorpus(kutipan, corpusNormalized)) {
         droppedCount++;
         continue;
       }
-    } else if (!MISSING_ELEMENT_MASALAH_RE.test(masalah)) {
+    } else if (!unsurHilang || !isKnownAuditBagian(bagian)) {
       droppedCount++;
       continue;
     }
@@ -1273,21 +1282,15 @@ export function validateAiFindings(
     let validBukti: AuditEvidence[] | undefined;
     if (Array.isArray(obj.bukti) && obj.bukti.length > 0) {
       const checked: AuditEvidence[] = [];
-      let nonEmptyBuktiCount = 0;
-      let validNonEmptyBuktiCount = 0;
       for (const b of obj.bukti) {
         if (!b || typeof b !== 'object') continue;
         const bObj = b as Record<string, unknown>;
         const bBagian = typeof bObj.bagian === 'string' ? bObj.bagian.trim() : '';
         const bKutipan = typeof bObj.kutipan === 'string' ? bObj.kutipan.trim() : '';
         if (!bBagian) continue;
-        if (bKutipan) {
-          nonEmptyBuktiCount++;
-          if (!verifyQuoteExistsInCorpus(bKutipan, corpusNormalized)) {
-            // Buang bukti ini secara satuan, jangan langsung membuang temuan utama
-            continue;
-          }
-          validNonEmptyBuktiCount++;
+        if (bKutipan && !verifyQuoteExistsInCorpus(bKutipan, corpusNormalized)) {
+          // Buang bukti ini secara satuan, jangan langsung membuang temuan utama
+          continue;
         }
         const rawTab = typeof bObj.targetTab === 'string' ? (bObj.targetTab.toLowerCase() as AuditDocTab) : undefined;
         checked.push({
@@ -1296,11 +1299,6 @@ export function validateAiFindings(
           targetTab: rawTab && VALID_TABS.has(rawTab) ? rawTab : inferTabFromBagian(bBagian),
           targetSectionKey: typeof bObj.targetSectionKey === 'string' ? bObj.targetSectionKey : undefined,
         });
-      }
-      // Jika kutipan utama kosong dan seluruh bukti berkutipan yang diajukan AI ternyata palsu -> buang temuan
-      if (!kutipan && nonEmptyBuktiCount > 0 && validNonEmptyBuktiCount === 0 && !MISSING_ELEMENT_MASALAH_RE.test(masalah)) {
-        droppedCount++;
-        continue;
       }
       if (checked.length > 0) validBukti = checked;
     }
@@ -1336,6 +1334,7 @@ export function validateAiFindings(
       status,
       bagian,
       kutipan,
+      ...(unsurHilang ? { unsur_hilang: true } : {}),
       masalah,
       saran,
       bukti: validBukti,

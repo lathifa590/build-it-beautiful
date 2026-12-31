@@ -69,9 +69,10 @@ SUMBER ACUAN KEBENARAN:
 
 ATURAN KETAT AUDITOR (WAJIB DIPATUHI):
 1. DILARANG MENGARANG TEMUAN. Jika dokumen sudah selaras, realistis, akurat, dan tidak ada masalah substansial, kembalikan { "findings": [] }. Jangan mencari-cari kesalahan remeh pada RPP yang sudah baik!
+   - DILARANG melaporkan temuan jika pada akhirnya kesimpulanmu ternyata konsisten atau tidak bermasalah (jangan membuat temuan yang menyanggah dirinya sendiri).
 2. Field "kutipan" WAJIB merupakan salinan PERSIS (verbatim substring) dari teks isi dokumen yang dibaca guru/murid agar bisa diverifikasi otomatis oleh sistem.
    - WAJIB berupa teks kalimat/isi manusia dari dokumen, BUKAN nama key JSON dan BUKAN potongan sintaks JSON (DILARANG menulis "level_kognitif: C1", ""level_kognitif": "C1"", atau "soal: [ { ..."). Jika menyoroti soal tertentu, kutip kalimat pertanyaannya.
-   - Boleh diisi string kosong "" HANYA jika masalahnya adalah unsur yang hilang / tidak ditemukan (misalnya TP belum dinilai di Asesmen/Soal, atau lintas disiplin belum muncul di kegiatan).
+   - Boleh diisi string kosong "" HANYA jika masalahnya adalah unsur yang hilang / tidak ditemukan (misalnya TP belum dinilai di Asesmen/Soal, atau lintas disiplin belum muncul di kegiatan). Jika "kutipan" kosong "", WAJIB sertakan field boolean "unsur_hilang": true dan pastikan "bagian" menyebut nama seksi dokumen yang jelas (Modul, LKPD, Asesmen, Soal, Materi, atau Refleksi).
 3. Fakta, data, atau referensi yang tidak bisa dipastikan kebenarannya diberi status "perlu_dicek" (bukan "salah").
 4. Untuk temuan lintas dokumen (misalnya judul teks di Modul berbeda dengan LKPD/Soal), sertakan array "bukti" (berisi objek { "bagian", "kutipan", "targetTab" }) dan array "targets" (berisi objek { "tab" } dari: "modul", "lkpd", "asesmen", "soal", "materi", "refleksi").
 5. Jangan mengulang temuan teknis yang sudah dilaporkan oleh Lapis 1 (seperti hitung menit, kepadatan TP, sebaran kunci PG, rumus skor, bagian kosong, atau mismatch penyebutan fase/kelas).
@@ -86,8 +87,9 @@ FORMAT OUTPUT JSON MURNI (tanpa markdown, tanpa teks lain):
     {
       "severity": "kritis | penting | saran",
       "status": "salah | perlu_dicek",
-      "bagian": "Nama bagian spesifik (misal: LKPD — Aktivitas Utama atau Modul & LKPD)",
-      "kutipan": "Salinan persis teks bermasalah dari dokumen, atau \"\" jika bagian hilang",
+      "bagian": "Nama bagian spesifik (misal: LKPD — Aktivitas Utama, Asesmen — Asesmen Akhir, atau Modul & LKPD)",
+      "kutipan": "Salinan persis teks bermasalah dari dokumen, atau \"\" jika unsur hilang",
+      "unsur_hilang": false,
       "masalah": "Penjelasan masalah yang lugas, objektif, dan spesifik",
       "saran": "Saran perbaikan konkret yang bisa langsung diterapkan guru",
       "bukti": [

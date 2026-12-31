@@ -456,12 +456,13 @@ describe('rpp-audit-rules (Lapis 1 & Validator)', () => {
           { bagian: 'LKPD — Aktivitas Utama', kutipan: 'Siapa tokoh utama dalam cerita Danau Toba?', targetTab: 'lkpd' },
         ],
       },
-      // Valid: bagian hilang boleh punya kutipan kosong
+      // Valid: bagian hilang boleh punya kutipan kosong dengan penanda terstruktur unsur_hilang: true & bagian dikenal
       {
         severity: 'saran',
         status: 'perlu_dicek',
         bagian: 'Modul — Lintas Disiplin',
         kutipan: '',
+        unsur_hilang: true,
         masalah: 'Integrasi PPKn belum tampak di langkah kegiatan.',
         saran: 'Tambahkan refleksi nilai toleransi pada kegiatan inti.',
       },
@@ -685,7 +686,7 @@ describe('rpp-audit-rules (Lapis 1 & Validator)', () => {
             { bagian: 'LKPD', kutipan: 'Kalimat palsu yang tidak ada di dokumen', targetTab: 'lkpd' },
           ],
         },
-        // Kutipan kosong tapi BUKAN soal bagian hilang (tuduhan salah fakta tanpa kutipan) -> HARUS DIBUANG
+        // Kutipan kosong tanpa unsur_hilang: true -> HARUS DIBUANG
         {
           severity: 'kritis',
           status: 'salah',
@@ -694,11 +695,21 @@ describe('rpp-audit-rules (Lapis 1 & Validator)', () => {
           masalah: 'Terdapat kesalahan ejaan fatal pada paragraf kedua.',
           saran: 'Perbaiki ejaan.',
         },
+        // Kutipan kosong dengan unsur_hilang: true tetapi nama bagian tidak dikenal -> HARUS DIBUANG
+        {
+          severity: 'penting',
+          status: 'salah',
+          bagian: 'Lampiran Rahasia XYZ',
+          kutipan: '',
+          unsur_hilang: true,
+          masalah: 'Lampiran rahasia tidak ada.',
+          saran: 'Tambahkan lampiran.',
+        },
       ],
       corpus,
     );
 
-    expect(droppedCount).toBe(1);
+    expect(droppedCount).toBe(2);
     expect(findings).toHaveLength(1);
     expect(findings[0].bukti).toHaveLength(1);
     expect(findings[0].bukti?.[0].bagian).toBe('Modul');
