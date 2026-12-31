@@ -7,11 +7,13 @@ import {
   Clock,
   EyeOff,
   Info,
+  Loader2,
   RotateCcw,
   ShieldCheck,
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import {
   Sheet,
   SheetContent,
@@ -26,12 +28,16 @@ import {
   type AuditReport,
   type AuditSeverity,
   type AuditVerdict,
+  buildAuditCorpus,
   computeAuditFingerprint,
   computeAuditVerdict,
+  deduplicateAiAgainstLayer1,
   inferTabFromBagian,
   loadPersistedAudit,
+  parseAuditAiJson,
   runLayer1Audit,
   savePersistedAudit,
+  validateAiFindings,
 } from '@/lib/rpp-audit-rules';
 
 export interface RppAuditQuotaInfo {
@@ -58,6 +64,7 @@ interface RppAuditPanelProps {
   quotaInfo?: RppAuditQuotaInfo | null;
   onNavigateToTarget: (tab: AuditDocTab, kutipan?: string) => void;
   onAuditSummaryChange?: (summary: RppAuditSummary | null) => void;
+  onQuotaResponse?: (data: any) => void;
 }
 
 const SEVERITY_ORDER: Record<AuditSeverity, number> = {
@@ -106,11 +113,14 @@ export const RppAuditPanel = ({
   quotaInfo,
   onNavigateToTarget,
   onAuditSummaryChange,
+  onQuotaResponse,
 }: RppAuditPanelProps) => {
   const [report, setReport] = useState<AuditReport | null>(null);
   const [ignoredIds, setIgnoredIds] = useState<string[]>([]);
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
   const [showIgnored, setShowIgnored] = useState(false);
+  const [isRunningAi, setIsRunningAi] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
 
   const liveFingerprint = useMemo(() => {
     if (!pertemuan) return '';
@@ -205,7 +215,143 @@ export const RppAuditPanel = ({
 
     setReport(nextReport);
     setIgnoredIds(nextIgnored);
+    setAiNotice(null);
     savePersistedAudit(pertemuan.id, { report: nextReport, ignoredIds: nextIgnored });
+  };
+
+  const handleRunDeepAiAudit = async () => {
+    if (!pertemuan || isRunningAi) return;
+    setIsRunningAi(true);
+    setAiNotice(null);
+
+    // Pastikan Lapis 1 terbaru sudah dijalankan agar acuan deduplikasi akurat
+    const l1Findings = runLayer1Audit({
+      pertemuan,
+      formData,
+      modulPreface,
+      jpMinutesOverride,
+    });
+
+    const runningReport: AuditReport = {
+      pertemuanId: pertemuan.id,
+      pertemuanNomor: pertemuan.nomor,
+      checkedAt: new Date().toISOString(),
+      fingerprint: liveFingerprint,
+      layer1Done: true,
+      layer2Status: 'running',
+      droppedAiCount: 0,
+      findings: l1Findings,
+    };
+    setReport(runningReport);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-content', {
+        body: {
+          type: 'audit-rpp',
+          data: {
+            pertemuanNomor: pertemuan.nomor,
+            durasiMenit: pertemuan.durasiMenit,
+            formReference: {
+              kurikulum: formData.kurikulum,
+              mataPelajaran: formData.mataPelajaran,
+              materi: formData.materi,
+              subMateri: formData.subMateri,
+              fase: formData.fase,
+              kelas: formData.kelas,
+              semester: formData.semester,
+              capaianPembelajaran: formData.capaianPembelajaran,
+              tujuanPembelajaran: formData.tujuanPembelajaran,
+              modelPembelajaran: formData.modelPembelajaran,
+              metodePembelajaran: formData.metodePembelajaran,
+              dimensiProfilLulusan: formData.dimensiProfilLulusan,
+              lintasDisiplinIlmu: formData.lintasDisiplinIlmu,
+              aspekPengetahuanAwal: formData.aspekPengetahuanAwal,
+              aspekMinat: formData.aspekMinat,
+              aspekLatarBelakang: formData.aspekLatarBelakang,
+              aspekKebutuhanBelajar: formData.aspekKebutuhanBelajar,
+            },
+            pemahamanBermakna: modulPreface?.pemahaman_bermakna || '',
+            dokumen: pertemuan.dokumen,
+            layer1Summary: l1Findings.map((f) => ({
+              ruleCode: f.ruleCode,
+              bagian: f.bagian,
+              masalah: f.masalah,
+            })),
+          },
+        },
+      });
+
+      if (error || data?.error) {
+        const errMsg = data?.error || error?.message || 'Gagal menjalankan Audit Mendalam AI. Kuota tidak dipotong.';
+        const errReport: AuditReport = {
+          ...runningReport,
+          layer2Status: 'error',
+          layer2Error: errMsg,
+        };
+        setReport(errReport);
+        savePersistedAudit(pertemuan.id, { report: errReport, ignoredIds });
+        return;
+      }
+
+      if (onQuotaResponse && data) {
+        onQuotaResponse(data);
+      }
+
+      const payload = data?.data;
+      let rawItems: unknown[] = [];
+      let wasTruncated = Boolean(payload?.wasTruncated);
+      if (Array.isArray(payload?.findings)) {
+        rawItems = payload.findings;
+      } else if (Array.isArray(payload)) {
+        rawItems = payload;
+      } else if (typeof payload === 'string') {
+        const parsed = parseAuditAiJson(payload);
+        rawItems = parsed.items;
+        wasTruncated = wasTruncated || parsed.wasTruncated;
+      }
+
+      const corpus = buildAuditCorpus({
+        pertemuan,
+        formData,
+        modulPreface,
+        jpMinutesOverride,
+      });
+      const { findings: validatedAi, droppedCount } = validateAiFindings(rawItems, corpus);
+      const dedupedAi = deduplicateAiAgainstLayer1(l1Findings, validatedAi);
+
+      const finalReport: AuditReport = {
+        pertemuanId: pertemuan.id,
+        pertemuanNomor: pertemuan.nomor,
+        checkedAt: new Date().toISOString(),
+        fingerprint: liveFingerprint,
+        layer1Done: true,
+        layer2Status: 'done',
+        layer2Truncated: wasTruncated,
+        droppedAiCount: droppedCount,
+        findings: [...l1Findings, ...dedupedAi],
+      };
+
+      const validIds = new Set(finalReport.findings.map((f) => f.id));
+      const nextIgnored = ignoredIds.filter((id) => validIds.has(id));
+
+      setReport(finalReport);
+      setIgnoredIds(nextIgnored);
+      if (wasTruncated) {
+        setAiNotice('Sebagian respons AI sempat terpotong; temuan yang utuh tetap berhasil dipulihkan.');
+      }
+      savePersistedAudit(pertemuan.id, { report: finalReport, ignoredIds: nextIgnored });
+    } catch (err: any) {
+      const errMsg = err?.message || 'Terjadi kesalahan jaringan saat Audit Mendalam AI. Kuota tidak dipotong.';
+      const errReport: AuditReport = {
+        ...runningReport,
+        layer2Status: 'error',
+        layer2Error: errMsg,
+      };
+      setReport(errReport);
+      savePersistedAudit(pertemuan.id, { report: errReport, ignoredIds });
+    } finally {
+      setIsRunningAi(false);
+    }
   };
 
   const handleToggleIgnore = (findingId: string) => {
@@ -286,24 +432,42 @@ export const RppAuditPanel = ({
 
                 <button
                   type="button"
-                  disabled
-                  title="Audit Mendalam (AI) akan diaktifkan pada Tahap 2"
-                  className="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border-2 border-border bg-muted/60 text-muted-foreground cursor-not-allowed text-left"
+                  onClick={handleRunDeepAiAudit}
+                  disabled={isRunningAi}
+                  className="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border-2 border-foreground bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-60 disabled:cursor-wait transition-colors text-left shadow-brutal-sm"
                 >
                   <span className="flex items-center gap-1.5 text-xs font-extrabold w-full justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Audit Mendalam (AI)
-                    </span>
-                    <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-background border border-border">
-                      Tahap 2
+                      {isRunningAi ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      {isRunningAi ? 'Mengaudit (AI)...' : 'Audit Mendalam (AI)'}
                     </span>
                   </span>
-                  <span className="text-[10px] font-medium">
-                    {quotaLabel} · 1 panggilan
+                  <span className="text-[10px] text-slate-200/90 font-medium">
+                    {quotaLabel} · 1 panggilan (gagal = 0 kuota)
                   </span>
                 </button>
               </div>
+
+              {report?.layer2Status === 'error' && report.layer2Error && (
+                <div className="p-2.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-900 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Audit Mendalam AI gagal (kuota tidak dipotong)</p>
+                    <p className="text-[11px] text-rose-800 mt-0.5">{report.layer2Error}</p>
+                  </div>
+                </div>
+              )}
+
+              {aiNotice && (
+                <div className="p-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px] flex items-start gap-2">
+                  <Info className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <span>{aiNotice}</span>
+                </div>
+              )}
 
               {/* Banner Hasil Audit Usang */}
               {isStale && (
@@ -362,7 +526,11 @@ export const RppAuditPanel = ({
                             ? 'Lapis 1 & Lapis 2 selesai tanpa temuan kritis atau penting.'
                             : verdict === 'perlu_revisi'
                               ? 'Masih ada temuan kritis atau penting yang perlu diperbaiki.'
-                              : 'Audit Cepat selesai tanpa temuan berat. Jalankan Audit Mendalam (AI) agar status bisa menjadi Siap dipakai.'}
+                              : report.layer2Truncated
+                                ? 'Sebagian respons AI terpotong sehingga audit belum lengkap. Jalankan ulang Audit Mendalam (AI).'
+                                : report.droppedAiCount > 0
+                                  ? 'Sebagian temuan AI dibuang validator karena kutipan tidak cocok. Jalankan ulang Audit Mendalam (AI) untuk kepastian.'
+                                  : 'Audit Cepat selesai tanpa temuan berat. Jalankan Audit Mendalam (AI) agar status bisa menjadi Siap dipakai.'}
                         </p>
                       </div>
                     </div>

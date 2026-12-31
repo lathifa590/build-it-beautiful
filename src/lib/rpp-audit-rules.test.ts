@@ -5,6 +5,7 @@ import {
   buildAuditCorpus,
   computeAuditFingerprint,
   computeAuditVerdict,
+  deduplicateAiAgainstLayer1,
   getJpMinutesForJenjang,
   parseAuditAiJson,
   runLayer1Audit,
@@ -344,8 +345,16 @@ describe('rpp-audit-rules (Lapis 1 & Validator)', () => {
       computeAuditVerdict({ layer1Done: true, layer2Status: 'error', findings }),
     ).toBe('baru_dicek_sebagian');
     expect(
-      computeAuditVerdict({ layer1Done: true, layer2Status: 'done', findings }),
+      computeAuditVerdict({ layer1Done: true, layer2Status: 'done', droppedAiCount: 0, findings }),
     ).toBe('siap_dipakai');
+    // Jika JSON AI terpotong (layer2Truncated: true), TIDAK boleh menjadi "siap_dipakai"
+    expect(
+      computeAuditVerdict({ layer1Done: true, layer2Status: 'done', layer2Truncated: true, droppedAiCount: 0, findings }),
+    ).toBe('baru_dicek_sebagian');
+    // Jika ada temuan AI yang dibuang validator (droppedAiCount > 0), TIDAK boleh menjadi "siap_dipakai"
+    expect(
+      computeAuditVerdict({ layer1Done: true, layer2Status: 'done', droppedAiCount: 1, findings }),
+    ).toBe('baru_dicek_sebagian');
   });
 
   it('mendeteksi RPP bermasalah: 8 TP untuk 45 menit, total menit tidak pas, kunci PG timpang (saran), skor tidak konsisten', () => {
@@ -578,5 +587,120 @@ describe('rpp-audit-rules (Lapis 1 & Validator)', () => {
     });
 
     expect(findings.filter((f) => f.ruleCode === 'L1_JENJANG_MISMATCH')).toHaveLength(0);
+  });
+
+  it('deduplicateAiAgainstLayer1 menyaring temuan AI yang sama dengan temuan Lapis 1 dan menjaga temuan unik AI', () => {
+    const l1: import('./rpp-audit-rules').AuditFinding[] = [
+      {
+        id: 'l1-1',
+        source: 'kode',
+        ruleCode: 'L1_DURATION_MISMATCH',
+        severity: 'kritis',
+        status: 'salah',
+        bagian: 'Modul — Langkah Pembelajaran',
+        kutipan: 'Pendahuluan 15 mnt + Inti 55 mnt + Penutup 10 mnt = 80 menit (alokasi 45 menit)',
+        masalah: 'Total durasi langkah pembelajaran (80 menit) tidak cocok dengan alokasi waktu (45 menit).',
+        saran: 'Sesuaikan durasi.',
+        targets: [{ tab: 'modul' }],
+      },
+      {
+        id: 'l1-2',
+        source: 'kode',
+        ruleCode: 'L1_JENJANG_MISMATCH',
+        severity: 'penting',
+        status: 'perlu_dicek',
+        bagian: 'Modul — Identifikasi Murid',
+        kutipan: 'Murid fase A sangat menyukai menggambar.',
+        masalah: 'Ditemukan penyebutan "fase A" yang berbeda dengan data form (Kelas X / Fase E).',
+        saran: 'Sesuaikan jenjang.',
+        targets: [{ tab: 'modul' }],
+      },
+    ];
+
+    const ai: import('./rpp-audit-rules').AuditFinding[] = [
+      // Duplikat durasi L1 -> harus disaring
+      {
+        id: 'ai-1',
+        source: 'ai',
+        severity: 'kritis',
+        status: 'salah',
+        bagian: 'Modul — Langkah Pembelajaran',
+        kutipan: '80 menit',
+        masalah: 'Total durasi langkah pembelajaran tidak cocok dengan alokasi waktu 45 menit.',
+        saran: 'Kurangi menit.',
+        targets: [{ tab: 'modul' }],
+      },
+      // Duplikat jenjang L1 di tab modul -> harus disaring
+      {
+        id: 'ai-2',
+        source: 'ai',
+        severity: 'penting',
+        status: 'perlu_dicek',
+        bagian: 'Modul — Identifikasi Murid',
+        kutipan: 'Murid fase A sangat menyukai menggambar.',
+        masalah: 'Penyebutan fase A tidak sesuai dengan Kelas X Fase E.',
+        saran: 'Ganti ke Fase E.',
+        targets: [{ tab: 'modul' }],
+      },
+      // Unik AI: judul teks tidak cocok -> HARUS LOLOS
+      {
+        id: 'ai-3',
+        source: 'ai',
+        severity: 'kritis',
+        status: 'salah',
+        bagian: 'Modul & LKPD',
+        kutipan: 'Malin Kundang',
+        masalah: 'Modul membahas Danau Toba tetapi LKPD membahas Malin Kundang.',
+        saran: 'Samakan judul teks bacaan.',
+        targets: [{ tab: 'lkpd' }],
+      },
+    ];
+
+    const deduped = deduplicateAiAgainstLayer1(l1, ai);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0].id).toBe('ai-3');
+  });
+
+  it('validateAiFindings membuang bukti tambahan yang tidak cocok secara satuan dan menolak kutipan kosong untuk tuduhan non-hilang', () => {
+    const formData = makeBaseFormData();
+    const pertemuan = makeGoodPertemuan();
+    const corpus = buildAuditCorpus({
+      pertemuan,
+      formData,
+      modulPreface: { pemahaman_bermakna: 'Nilai moral penting.' },
+    });
+
+    const { findings, droppedCount } = validateAiFindings(
+      [
+        // Kutipan utama valid, 1 bukti valid, 1 bukti palsu -> temuan TETAP LOLOS, hanya bukti palsu yang dibuang
+        {
+          severity: 'penting',
+          status: 'salah',
+          bagian: 'Modul & LKPD',
+          kutipan: 'Kisah Danau Toba bercerita tentang Toba yang melanggar janji.',
+          masalah: 'Perlu penegasan sumber.',
+          saran: 'Tambahkan sumber.',
+          bukti: [
+            { bagian: 'Modul', kutipan: 'Salam dan apersepsi cerita Danau Toba', targetTab: 'modul' },
+            { bagian: 'LKPD', kutipan: 'Kalimat palsu yang tidak ada di dokumen', targetTab: 'lkpd' },
+          ],
+        },
+        // Kutipan kosong tapi BUKAN soal bagian hilang (tuduhan salah fakta tanpa kutipan) -> HARUS DIBUANG
+        {
+          severity: 'kritis',
+          status: 'salah',
+          bagian: 'Materi',
+          kutipan: '',
+          masalah: 'Terdapat kesalahan ejaan fatal pada paragraf kedua.',
+          saran: 'Perbaiki ejaan.',
+        },
+      ],
+      corpus,
+    );
+
+    expect(droppedCount).toBe(1);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].bukti).toHaveLength(1);
+    expect(findings[0].bukti?.[0].bagian).toBe('Modul');
   });
 });

@@ -88,6 +88,8 @@ export interface AuditReport {
   layer1Done: boolean;
   layer2Status: AuditLayer2Status;
   layer2Error?: string;
+  /** True jika output JSON AI terpotong (wasTruncated) — status tidak boleh menjadi "Siap dipakai". */
+  layer2Truncated?: boolean;
   /** Jumlah temuan AI yang dibuang karena kutipannya tidak ditemukan di dokumen. */
   droppedAiCount: number;
   findings: AuditFinding[];
@@ -316,7 +318,9 @@ export function calculateModulStepsMinutes(modul?: ModulPertemuanV2): ModulMinut
  * - "Baru dicek sebagian" jika belum ada temuan kritis/penting, tetapi Lapis 2 belum jalan atau gagal.
  */
 export function computeAuditVerdict(
-  report: Pick<AuditReport, 'layer1Done' | 'layer2Status' | 'findings'>,
+  report: Pick<AuditReport, 'layer1Done' | 'layer2Status' | 'layer2Truncated' | 'findings'> & {
+    droppedAiCount?: number;
+  },
   ignoredIds: string[] = [],
 ): AuditVerdict {
   const ignoredSet = new Set(ignoredIds);
@@ -326,7 +330,14 @@ export function computeAuditVerdict(
   );
 
   if (hasBlocking) return 'perlu_revisi';
-  if (report.layer1Done && report.layer2Status === 'done') return 'siap_dipakai';
+  if (
+    report.layer1Done &&
+    report.layer2Status === 'done' &&
+    !report.layer2Truncated &&
+    (report.droppedAiCount ?? 0) === 0
+  ) {
+    return 'siap_dipakai';
+  }
   return 'baru_dicek_sebagian';
 }
 
@@ -1203,11 +1214,17 @@ const VALID_SEVERITIES = new Set<AuditSeverity>(['kritis', 'penting', 'saran']);
 const VALID_STATUSES = new Set<AuditStatus>(['salah', 'perlu_dicek']);
 const VALID_TABS = new Set<AuditDocTab>(['modul', 'lkpd', 'asesmen', 'soal', 'materi', 'refleksi']);
 
+/** Pola yang menandakan temuan memang melaporkan bagian/unsur yang hilang (boleh kutipan kosong). */
+const MISSING_ELEMENT_MASALAH_RE =
+  /(?:tidak\s+(?:ada|ditemukan|muncul|tampak|terlihat|tercantum|tersedia|terukur|dinilai|diukur|diajarkan|pernah\s+dinilai|disediakan|mencantumkan|memuat)|belum\s+(?:ada|tersedia|dinilai|diukur|terukur|muncul|tampak|terlihat|terisi|dicantumkan|diajarkan)|hilang|kosong|tanpa\s+(?:rubrik|instrumen|asesmen|penilaian)|hanya\s+(?:mengukur|menguji|berupa|menilai))/i;
+
 /**
  * Memvalidasi temuan mentah dari AI:
  * - Memastikan skema field wajib valid.
- * - Memverifikasi setiap `kutipan` (dan `bukti[].kutipan`) benar-benar ada di dokumen.
- * - Membuang temuan berkutipan palsu dan mencatat jumlahnya di `droppedCount`.
+ * - Jika `kutipan` utama non-kosong: wajib ada di korpus (jika tidak ada -> temuan dibuang).
+ * - Jika `kutipan` utama kosong (""): hanya diloloskan jika `masalah` jelas melaporkan unsur yang hilang/tidak ditemukan.
+ * - Untuk `bukti[]` tambahan: item bukti yang kutipannya tidak cocok dibuang SATUAN (tidak membuang temuan utama yang kutipannya valid).
+ *   Khusus jika `kutipan` utama kosong dan AI menyertakan `bukti[]` berkutipan tapi semuanya gagal cocok -> temuan dibuang.
  */
 export function validateAiFindings(
   rawItems: unknown[],
@@ -1241,26 +1258,36 @@ export function validateAiFindings(
       continue;
     }
 
-    // Verifikasi kutipan utama
-    if (!verifyQuoteExistsInCorpus(kutipan, corpusNormalized)) {
+    // Verifikasi kutipan utama (kutipan kosong hanya boleh untuk bagian/unsur hilang)
+    if (kutipan) {
+      if (!verifyQuoteExistsInCorpus(kutipan, corpusNormalized)) {
+        droppedCount++;
+        continue;
+      }
+    } else if (!MISSING_ELEMENT_MASALAH_RE.test(masalah)) {
       droppedCount++;
       continue;
     }
 
-    // Verifikasi bukti tambahan (lintas dokumen) jika ada
+    // Verifikasi bukti tambahan (lintas dokumen) secara satuan — buang item yang tidak cocok saja
     let validBukti: AuditEvidence[] | undefined;
     if (Array.isArray(obj.bukti) && obj.bukti.length > 0) {
       const checked: AuditEvidence[] = [];
-      let allBuktiValid = true;
+      let nonEmptyBuktiCount = 0;
+      let validNonEmptyBuktiCount = 0;
       for (const b of obj.bukti) {
         if (!b || typeof b !== 'object') continue;
         const bObj = b as Record<string, unknown>;
         const bBagian = typeof bObj.bagian === 'string' ? bObj.bagian.trim() : '';
         const bKutipan = typeof bObj.kutipan === 'string' ? bObj.kutipan.trim() : '';
         if (!bBagian) continue;
-        if (!verifyQuoteExistsInCorpus(bKutipan, corpusNormalized)) {
-          allBuktiValid = false;
-          break;
+        if (bKutipan) {
+          nonEmptyBuktiCount++;
+          if (!verifyQuoteExistsInCorpus(bKutipan, corpusNormalized)) {
+            // Buang bukti ini secara satuan, jangan langsung membuang temuan utama
+            continue;
+          }
+          validNonEmptyBuktiCount++;
         }
         const rawTab = typeof bObj.targetTab === 'string' ? (bObj.targetTab.toLowerCase() as AuditDocTab) : undefined;
         checked.push({
@@ -1270,7 +1297,8 @@ export function validateAiFindings(
           targetSectionKey: typeof bObj.targetSectionKey === 'string' ? bObj.targetSectionKey : undefined,
         });
       }
-      if (!allBuktiValid) {
+      // Jika kutipan utama kosong dan seluruh bukti berkutipan yang diajukan AI ternyata palsu -> buang temuan
+      if (!kutipan && nonEmptyBuktiCount > 0 && validNonEmptyBuktiCount === 0 && !MISSING_ELEMENT_MASALAH_RE.test(masalah)) {
         droppedCount++;
         continue;
       }
@@ -1316,6 +1344,102 @@ export function validateAiFindings(
   }
 
   return { findings: validFindings, droppedCount };
+}
+
+type AuditTopicTag =
+  | 'duration'
+  | 'tp_overload'
+  | 'pg_keys'
+  | 'score_formula'
+  | 'jenjang'
+  | 'missing_empty'
+  | 'other';
+
+function classifyFindingTopic(f: AuditFinding): AuditTopicTag {
+  const code = (f.ruleCode || '').toUpperCase();
+  if (code.includes('DURATION') || code.includes('SUBDURATION')) return 'duration';
+  if (code.includes('TP_OVERLOAD')) return 'tp_overload';
+  if (code.includes('PG_KEY')) return 'pg_keys';
+  if (code.includes('SCORE') || code.includes('FORMULA') || code.includes('RUBRIK')) return 'score_formula';
+  if (code.includes('JENJANG')) return 'jenjang';
+  if (code.includes('MISSING') || code.includes('EMPTY') || code.includes('INCOMPLETE')) return 'missing_empty';
+
+  const text = `${f.bagian} ${f.masalah}`.toLowerCase();
+  if (/(?:total\s+(?:durasi|menit)|alokasi\s+waktu.*(?:tidak\s+cocok|tidak\s+sama|selisih|kelebihan|kekurangan)|jumlah\s+menit\s+langkah)/i.test(text)) {
+    return 'duration';
+  }
+  if (/(?:terlalu\s+banyak\s+tp|kepadatan\s+tp|jumlah\s+tp.*(?:padat|banyak|melebihi))/i.test(text)) {
+    return 'tp_overload';
+  }
+  if (/(?:sebaran\s+kunci|distribusi\s+kunci|kunci\s+jawaban\s+pg.*(?:timpang|dominan|tidak\s+merata))/i.test(text)) {
+    return 'pg_keys';
+  }
+  if (/(?:skor\s+(?:total|maksimal).*(?:tidak\s+sama|tidak\s+cocok|berbeda)|rumus\s+nilai.*(?:tidak\s+cocok|tidak\s+sesuai|pembagi)|rubrik.*kosong)/i.test(text)) {
+    return 'score_formula';
+  }
+  if (/(?:fase\s+[a-f]|kelas\s+(?:i|v|x|\d+)|jenjang\s+(?:sd|smp|sma)).*(?:tidak\s+sesuai|berbeda|tidak\s+cocok|salah\s+jenjang|terbawa)/i.test(text)) {
+    return 'jenjang';
+  }
+  if (/(?:masih\s+kosong|belum\s+terisi|belum\s+tersedia)/i.test(text)) {
+    return 'missing_empty';
+  }
+  return 'other';
+}
+
+/**
+ * Menghapus temuan AI yang duplikat dengan temuan Lapis 1 agar tidak tampil dua kali.
+ */
+export function deduplicateAiAgainstLayer1(
+  l1Findings: AuditFinding[],
+  aiFindings: AuditFinding[],
+): AuditFinding[] {
+  if (l1Findings.length === 0 || aiFindings.length === 0) return aiFindings;
+
+  const l1Topics = new Set(l1Findings.map((f) => classifyFindingTopic(f)).filter((t) => t !== 'other'));
+  const l1Signatures = l1Findings.map((f) => ({
+    topic: classifyFindingTopic(f),
+    tab: f.targets?.[0]?.tab ?? inferTabFromBagian(f.bagian),
+    normQuote: normalizeForQuoteMatch(f.kutipan || ''),
+    normBagian: normalizeForQuoteMatch(f.bagian || ''),
+  }));
+
+  return aiFindings.filter((ai) => {
+    const aiTopic = classifyFindingTopic(ai);
+    const aiTab = ai.targets?.[0]?.tab ?? inferTabFromBagian(ai.bagian);
+    const aiQuote = normalizeForQuoteMatch(ai.kutipan || '');
+    const aiBagian = normalizeForQuoteMatch(ai.bagian || '');
+
+    // 1. Topik teknis deterministik yang sudah dilaporkan Lapis 1 (misal durasi, TP overload, PG keys)
+    if (aiTopic !== 'other' && l1Topics.has(aiTopic)) {
+      // Untuk missing_empty / jenjang / score_formula, pastikan tab-nya sama agar tidak menghapus temuan di tab berbeda
+      if (aiTopic === 'duration' || aiTopic === 'tp_overload' || aiTopic === 'pg_keys') {
+        return false;
+      }
+      const sameTabMatch = l1Signatures.some((l1) => l1.topic === aiTopic && l1.tab === aiTab);
+      if (sameTabMatch) return false;
+    }
+
+    // 2. Kutipan persis tumpang tindih pada tab/bagian yang sama
+    if (aiQuote.length >= 15) {
+      const sameQuote = l1Signatures.some(
+        (l1) =>
+          l1.tab === aiTab &&
+          l1.normQuote.length >= 15 &&
+          (l1.normQuote.includes(aiQuote) || aiQuote.includes(l1.normQuote)),
+      );
+      if (sameQuote) return false;
+    }
+
+    // 3. Bagian kosong identik di L1 dan AI
+    if (aiTopic === 'missing_empty') {
+      const sameBagian = l1Signatures.some(
+        (l1) => l1.topic === 'missing_empty' && l1.normBagian === aiBagian,
+      );
+      if (sameBagian) return false;
+    }
+
+    return true;
+  });
 }
 
 // ─── Persistensi localStorage (Hasil Audit & Status Abaikan) ──────────────────

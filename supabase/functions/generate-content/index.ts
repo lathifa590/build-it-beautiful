@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildPertemuanContext } from "./pertemuan-context.ts";
+import { buildAuditRppPrompts, recoverTruncatedAuditFindings } from "./audit-rpp-prompt.ts";
 import { sanitizeJsonResponse, extractJsonFromResponse, parseGeneratedJson } from "../_shared/json-parser.ts";
 import { GEMINI_MODEL_CHAIN, discoverAvailableGeminiModels, isVertexExpressKey, withModelThinkingConfig } from "../_shared/gemini-models.ts";
 
@@ -502,7 +503,7 @@ serve(async (req) => {
     };
     
     // Heavy document types get LOW thinking; fast planning/metadata types get MINIMAL thinking
-    const HEAVY_THINKING_TYPES = new Set(["modul", "modul-pertemuan", "lkpd", "asesmen", "materi", "bankSoal"]);
+    const HEAVY_THINKING_TYPES = new Set(["modul", "modul-pertemuan", "lkpd", "asesmen", "materi", "bankSoal", "audit-rpp"]);
     const defaultThinkingLevel = HEAVY_THINKING_TYPES.has(type) ? "LOW" : "MINIMAL";
 
     // Helper: Eksekusi request ke Gemini dengan multi-model fallback (429/404)
@@ -3255,6 +3256,20 @@ Evaluasi terlebih dahulu apakah instruksi ini termasuk "in_scope_edit", "in_scop
         break;
       }
 
+      case "audit-rpp": {
+        const prompts = buildAuditRppPrompts({
+          pertemuanNomor: Number(data?.pertemuanNomor || 1),
+          durasiMenit: Number(data?.durasiMenit || 0),
+          formReference: data?.formReference || {},
+          pemahamanBermakna: data?.pemahamanBermakna || '',
+          dokumen: data?.dokumen || {},
+          layer1Summary: Array.isArray(data?.layer1Summary) ? data.layer1Summary : [],
+        });
+        systemPrompt = prompts.systemPrompt;
+        userPrompt = prompts.userPrompt;
+        break;
+      }
+
       default:
         throw new Error("Unknown generation type");
     }
@@ -3374,7 +3389,8 @@ Jahit ke seksi/konten yang sudah ada — JANGAN buat seksi baru di luar struktur
       'kontekstualisasi-cp': 2000,
       'suggest-desain-pembelajaran': 2000,
       'edit-section': 4000,
-      'chat-revise': 6000
+      'chat-revise': 6000,
+      'audit-rpp': 8192
     };
     const maxTokens = tokenLimitByType[type] || 8000;
 
@@ -3421,7 +3437,7 @@ Jahit ke seksi/konten yang sudah ada — JANGAN buat seksi baru di luar struktur
       });
     } else if (useGeminiDirect && userPool.length > 0) {
       // Cross-provider fallback: tries preferred provider key(s) first, then any other provider keys
-      const result = await executeCrossProvider(systemPrompt, userPrompt, maxTokens, isJsonMode);
+      const result = await executeCrossProvider(systemPrompt, userPrompt, maxTokens, isJsonMode, type === 'audit-rpp' ? 0.2 : 0.8);
       response = result.response;
       usedModel = result.usedModel;
       triedModels = result.triedModels;
@@ -3435,7 +3451,7 @@ Jahit ke seksi/konten yang sudah ada — JANGAN buat seksi baru di luar struktur
           }
         ],
         generationConfig: {
-          temperature: 0.8,
+          temperature: type === 'audit-rpp' ? 0.2 : 0.8,
           maxOutputTokens: maxTokens,
           responseMimeType: isJsonMode ? "application/json" : "text/plain"
         }
@@ -3572,6 +3588,23 @@ Jahit ke seksi/konten yang sudah ada — JANGAN buat seksi baru di luar struktur
             errorCode: "parse_error",
             triedModels,
             contentPreview: content.substring(0, 100),
+          }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      } else if (type === 'audit-rpp') {
+        // Pemulihan otomatis JSON terpotong untuk Audit RPP (gagal total tidak memotong kuota)
+        const recovered = recoverTruncatedAuditFindings(content);
+        if (recovered.items.length > 0) {
+          parsedContent = { findings: recovered.items, wasTruncated: true };
+          console.log(`audit-rpp: recovered ${recovered.items.length} findings from truncated JSON`);
+        } else {
+          return new Response(JSON.stringify({
+            error: "Output audit AI terpotong atau tidak valid. Kuota tidak dipotong, silakan coba lagi.",
+            errorCode: "parse_error",
+            triedModels,
+            contentPreview: content.substring(0, 150),
           }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },

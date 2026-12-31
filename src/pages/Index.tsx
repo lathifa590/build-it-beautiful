@@ -3708,6 +3708,7 @@ img{max-width:100%}
                   quotaInfo={effectiveQuotaInfo}
                   onNavigateToTarget={handleNavigateAuditTarget}
                   onAuditSummaryChange={setAuditSummary}
+                  onQuotaResponse={updateQuotaFromResponse}
                 />
                 </>
               ) : (
