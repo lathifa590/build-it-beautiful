@@ -8,7 +8,7 @@ import {
 const faqs = [
   {
     question: 'Apa itu ModulAjar.Online?',
-    answer: 'Platform berbasis AI cerdas (Gemini 2.5 Pro) untuk membantu guru menyusun administrasi pembelajaran sesuai format Kurikulum Merdeka dan KBC secara instan.',
+    answer: 'Platform berbasis AI cerdas (mendukung Gemini terbaru, GROK, & OpenAI) untuk membantu guru menyusun, merevisi via chat, dan mengekspor administrasi pembelajaran sesuai format Kurikulum Merdeka (Deep Learning), KBC Kemenag, hingga integrasi KKA & 7KAIH secara instan.',
   },
   {
     question: 'Apa bedanya Mode Cepat dan Mode Workspace?',
@@ -28,7 +28,7 @@ const faqs = [
   },
   {
     question: 'Apakah dokumen bisa diedit dan diunduh?',
-    answer: 'Tentu! Anda bisa mengeditnya secara manual di web, atau menggunakan AI untuk mengubah spesifik bagian. Dokumen siap di-export ke format Word (.docx) maupun PDF.',
+    answer: 'Tentu! Anda bisa mengedit manual, merevisi bagian tertentu lewat fitur Revisi via Chat AI (lengkap dengan Review Diff Terima/Tolak, Undo, & Input Suara), lalu memilih dari 6 layout tampilan dengan Live Preview WYSIWYG sebelum mengunduh ke Word (.docx) maupun PDF.',
   },
 ];
 

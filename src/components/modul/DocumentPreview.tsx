@@ -132,12 +132,12 @@ const renderSubKegiatan = (subKegiatan: SubKegiatan[], keyPrefix: string) => {
   return subKegiatan.map((sub, i) => (
     <div key={`${keyPrefix}-sub-${i}`} style={{ marginLeft: '16px', marginBottom: '12px' }}>
       <div style={{ fontWeight: 600, marginBottom: '4px' }}>
-        • {sub.judul} ({sub.durasi}):
+        {i + 1}. {sub.judul}{sub.durasi ? <> <span style={{ fontWeight: 400, fontStyle: 'italic', color: '#4b5563' }}>({sub.durasi})</span></> : null}
       </div>
       
       {/* New format: Combined aktivitas as narrative flow */}
       {sub.aktivitas && sub.aktivitas.length > 0 && (
-        <ul style={{ marginLeft: '16px', marginTop: '2px', listStyleType: 'disc', marginBottom: '4px' }}>
+        <ul style={{ marginLeft: '22px', marginTop: '2px', listStyleType: 'disc', marginBottom: '4px' }}>
           {sub.aktivitas.map((a, j) => (
             <li key={`aktivitas-${j}`} style={{ fontSize: '0.9em' }}>{formatRichText(a)}</li>
           ))}
@@ -167,7 +167,7 @@ const renderSubKegiatan = (subKegiatan: SubKegiatan[], keyPrefix: string) => {
       {/* Pertanyaan Pemantik */}
       {sub.pertanyaan_pemantik && sub.pertanyaan_pemantik.length > 0 && (
         <div style={{ marginLeft: '16px', backgroundColor: '#fef3c7', padding: '8px', borderRadius: '4px', marginTop: '4px' }}>
-          <span style={{ fontWeight: 500, color: '#d97706' }}>💡 Pertanyaan Pemantik:</span>
+          <span style={{ fontWeight: 500, color: '#d97706' }}>Pertanyaan Pemantik:</span>
           <ul style={{ marginLeft: '16px', marginTop: '2px', listStyleType: 'none' }}>
             {sub.pertanyaan_pemantik.map((pp, j) => (
               <li key={`pemantik-${j}`} style={{ fontSize: '0.9em', fontStyle: 'italic' }}>"{formatRichText(pp)}"</li>
@@ -234,16 +234,16 @@ const hasFaseInti = (tahap: TahapPembelajaran | TahapIntiDetail): tahap is Tahap
 };
 
 // Get fase style based on name
-const getFaseStyle = (nama: string): { color: string; bgColor: string; icon: string } => {
+const getFaseStyle = (nama: string): { color: string; bgColor: string } => {
   switch (nama) {
     case 'MEMAHAMI':
-      return { color: '#059669', bgColor: '#d1fae5', icon: '🔍' };
+      return { color: '#059669', bgColor: '#d1fae5' };
     case 'MENGAPLIKASI':
-      return { color: '#d97706', bgColor: '#fef3c7', icon: '🛠️' };
+      return { color: '#d97706', bgColor: '#fef3c7' };
     case 'MEREFLEKSI':
-      return { color: '#2563eb', bgColor: '#dbeafe', icon: '💭' };
+      return { color: '#2563eb', bgColor: '#dbeafe' };
     default:
-      return { color: '#6b7280', bgColor: '#f3f4f6', icon: '📌' };
+      return { color: '#6b7280', bgColor: '#f3f4f6' };
   }
 };
 
@@ -281,7 +281,7 @@ const renderFaseIntiRows = (
             }}
           >
             <div style={{ fontSize: '1.1em' }}>
-              {faseStyle.icon} {fase.nama}
+              {fase.nama}
             </div>
             <div style={{ fontSize: '0.85em', fontWeight: 'normal', marginTop: '4px', fontStyle: 'italic' }}>
               ({fase.durasi})
@@ -300,14 +300,14 @@ const renderFaseIntiRows = (
           {k.sub_kegiatan && k.sub_kegiatan.length > 0 && (
             <div style={{ marginLeft: '8px' }}>
               {k.sub_kegiatan.map((sub, j) => (
-                <div key={`sub-${j}`} style={{ marginBottom: '10px', paddingLeft: '8px' }}>
-                  <div style={{ fontWeight: 500, marginBottom: '4px' }}>
-                    • {sub.judul} ({sub.durasi})
+                <div key={`sub-${j}`} style={{ marginBottom: '10px', paddingLeft: '6px' }}>
+                  <div style={{ fontWeight: 600, marginBottom: '4px' }}>
+                    {j + 1}. {sub.judul}{sub.durasi ? <> <span style={{ fontWeight: 400, fontStyle: 'italic', color: '#4b5563' }}>({sub.durasi})</span></> : null}
                   </div>
                   
                   {/* New format: Combined aktivitas */}
                   {sub.aktivitas && sub.aktivitas.length > 0 && (
-                    <ul style={{ marginLeft: '12px', marginTop: '2px', listStyleType: 'disc', marginBottom: '4px' }}>
+                    <ul style={{ marginLeft: '22px', marginTop: '2px', listStyleType: 'disc', marginBottom: '4px' }}>
                       {sub.aktivitas.map((a, idx) => (
                         <li key={`aktivitas-${idx}`} style={{ fontSize: '0.9em' }}>{formatRichText(a)}</li>
                       ))}
@@ -337,7 +337,7 @@ const renderFaseIntiRows = (
                   {/* Pertanyaan Pemantik */}
                   {sub.pertanyaan_pemantik && sub.pertanyaan_pemantik.length > 0 && (
                     <div style={{ marginLeft: '12px', backgroundColor: '#fef3c7', padding: '6px 8px', borderRadius: '4px', marginTop: '4px' }}>
-                      <span style={{ fontWeight: 500, color: '#d97706', fontSize: '0.85em' }}>💡 Pertanyaan Pemantik:</span>
+                      <span style={{ fontWeight: 500, color: '#d97706', fontSize: '0.85em' }}>Pertanyaan Pemantik:</span>
                       <ul style={{ marginLeft: '16px', marginTop: '2px', listStyleType: 'none', marginBottom: 0 }}>
                         {sub.pertanyaan_pemantik.map((pp, idx) => (
                           <li key={`pemantik-${idx}`} style={{ fontSize: '0.85em', fontStyle: 'italic' }}>"{formatRichText(pp)}"</li>
@@ -468,14 +468,14 @@ const renderDetailedTahapRows = (
           {k.sub_kegiatan && k.sub_kegiatan.length > 0 && (
             <div style={{ marginLeft: '8px' }}>
               {k.sub_kegiatan.map((sub, j) => (
-                <div key={`sub-${j}`} style={{ marginBottom: '10px', paddingLeft: '8px' }}>
-                  <div style={{ fontWeight: 500, marginBottom: '4px' }}>
-                    • {sub.judul} ({sub.durasi})
+                <div key={`sub-${j}`} style={{ marginBottom: '10px', paddingLeft: '6px' }}>
+                  <div style={{ fontWeight: 600, marginBottom: '4px' }}>
+                    {j + 1}. {sub.judul}{sub.durasi ? <> <span style={{ fontWeight: 400, fontStyle: 'italic', color: '#4b5563' }}>({sub.durasi})</span></> : null}
                   </div>
                   
                   {/* New format: Combined aktivitas */}
                   {sub.aktivitas && sub.aktivitas.length > 0 && (
-                    <ul style={{ marginLeft: '12px', marginTop: '2px', listStyleType: 'disc', marginBottom: '4px' }}>
+                    <ul style={{ marginLeft: '22px', marginTop: '2px', listStyleType: 'disc', marginBottom: '4px' }}>
                       {sub.aktivitas.map((a, idx) => (
                         <li key={`aktivitas-${idx}`} style={{ fontSize: '0.9em' }}>{formatRichText(a)}</li>
                       ))}
@@ -505,7 +505,7 @@ const renderDetailedTahapRows = (
                   {/* Pertanyaan Pemantik */}
                   {sub.pertanyaan_pemantik && sub.pertanyaan_pemantik.length > 0 && (
                     <div style={{ marginLeft: '12px', backgroundColor: '#fef3c7', padding: '6px 8px', borderRadius: '4px', marginTop: '4px' }}>
-                      <span style={{ fontWeight: 500, color: '#d97706', fontSize: '0.85em' }}>💡 Pertanyaan Pemantik:</span>
+                      <span style={{ fontWeight: 500, color: '#d97706', fontSize: '0.85em' }}>Pertanyaan Pemantik:</span>
                       <ul style={{ marginLeft: '16px', marginTop: '2px', listStyleType: 'none', marginBottom: 0 }}>
                         {sub.pertanyaan_pemantik.map((pp, idx) => (
                           <li key={`pemantik-${idx}`} style={{ fontSize: '0.85em', fontStyle: 'italic' }}>"{formatRichText(pp)}"</li>
@@ -691,10 +691,12 @@ const renderTahapNarasi = (
                   <div style={{ marginLeft: '8px' }}>
                     <strong>{k.sintaks}</strong> ({k.durasi})
                     {k.sub_kegiatan?.map((sub: any, j: number) => (
-                      <div key={j} style={{ marginLeft: '12px', marginTop: '4px' }}>
-                        <div style={{ fontWeight: 500 }}>• {sub.judul}</div>
+                      <div key={j} style={{ marginLeft: '12px', marginTop: '6px' }}>
+                        <div style={{ fontWeight: 600 }}>
+                          {j + 1}. {sub.judul}{sub.durasi ? <> <span style={{ fontWeight: 400, fontStyle: 'italic', color: '#4b5563' }}>({sub.durasi})</span></> : null}
+                        </div>
                         {sub.aktivitas && sub.aktivitas.length > 0 && (
-                          <ul style={{ margin: '2px 0 4px 16px', listStyleType: 'disc' }}>
+                          <ul style={{ margin: '2px 0 4px 22px', listStyleType: 'disc' }}>
                             {sub.aktivitas.map((a: any, idx: number) => <li key={idx} style={{ fontSize: '0.95em' }}>{formatRichText(a)}</li>)}
                           </ul>
                         )}
@@ -704,7 +706,7 @@ const renderTahapNarasi = (
                           </ul>
                         )}
                         {sub.pertanyaan_pemantik && sub.pertanyaan_pemantik.length > 0 && (
-                          <div style={{ fontStyle: 'italic', color: '#d97706', fontSize: '0.9em', marginLeft: '16px' }}>💡 {sub.pertanyaan_pemantik.map((p: string) => `"${p}"`).join(', ')}</div>
+                          <div style={{ fontStyle: 'italic', color: '#d97706', fontSize: '0.9em', marginLeft: '16px' }}>Pertanyaan Pemantik: {sub.pertanyaan_pemantik.map((p: string) => `"${p}"`).join(', ')}</div>
                         )}
                       </div>
                     ))}
@@ -742,10 +744,12 @@ const renderTahapNarasi = (
             <div>
               <strong>{k.sintaks || k.kegiatan}</strong> ({k.durasi})
               {k.sub_kegiatan?.map((sub: any, j: number) => (
-                <div key={j} style={{ marginLeft: '12px', marginTop: '4px' }}>
-                  <div style={{ fontWeight: 500 }}>• {sub.judul}</div>
+                <div key={j} style={{ marginLeft: '12px', marginTop: '6px' }}>
+                  <div style={{ fontWeight: 600 }}>
+                    {j + 1}. {sub.judul}{sub.durasi ? <> <span style={{ fontWeight: 400, fontStyle: 'italic', color: '#4b5563' }}>({sub.durasi})</span></> : null}
+                  </div>
                   {sub.aktivitas && sub.aktivitas.length > 0 && (
-                    <ul style={{ margin: '2px 0 4px 16px', listStyleType: 'disc' }}>
+                    <ul style={{ margin: '2px 0 4px 22px', listStyleType: 'disc' }}>
                       {sub.aktivitas.map((a: any, idx: number) => <li key={idx} style={{ fontSize: '0.95em' }}>{formatRichText(a)}</li>)}
                     </ul>
                   )}
@@ -755,7 +759,7 @@ const renderTahapNarasi = (
                     </ul>
                   )}
                   {sub.pertanyaan_pemantik && sub.pertanyaan_pemantik.length > 0 && (
-                    <div style={{ fontStyle: 'italic', color: '#d97706', fontSize: '0.9em', marginLeft: '16px' }}>💡 {sub.pertanyaan_pemantik.map((p: string) => `"${p}"`).join(', ')}</div>
+                    <div style={{ fontStyle: 'italic', color: '#d97706', fontSize: '0.9em', marginLeft: '16px' }}>Pertanyaan Pemantik: {sub.pertanyaan_pemantik.map((p: string) => `"${p}"`).join(', ')}</div>
                   )}
                 </div>
               ))}
@@ -1072,7 +1076,7 @@ export const DocumentPreview = ({
               MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
             </h1>
             <p className="italic">
-              Materi: {formData.materi || formData.subMateri || '-'} - Kelas {formData.kelas}
+              Materi: {formData.materi || formData.subMateri || '-'} &mdash; {/^kelas\b/i.test(String(formData.kelas || '').trim()) ? formData.kelas : `Kelas ${formData.kelas}`}
             </p>
           </div>
         )}
@@ -1147,54 +1151,92 @@ export const DocumentPreview = ({
         )}
 
         {!isPanduan && isMinimalis && (
-          <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>I. IDENTIFIKASI DASAR</h3>
-            <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-              <div style={{ marginBottom: '4px' }}><strong>Nama Penyusun:</strong> {formData.namaPenyusun}</div>
-              <div style={{ marginBottom: '4px' }}><strong>Sekolah:</strong> {formData.sekolah}</div>
-              <div style={{ marginBottom: '4px' }}><strong>Mata Pelajaran:</strong> {formData.mataPelajaran}</div>
-              <div style={{ marginBottom: '4px' }}><strong>Materi:</strong> {formData.materi} {formData.subMateri && `- ${formData.subMateri}`}</div>
-              <div style={{ marginBottom: '4px' }}><strong>Kelas/Fase:</strong> {formData.kelas} / {formData.fase}</div>
-              <div style={{ marginBottom: '4px' }}><strong>Semester:</strong> {formData.semester}</div>
-              <div style={{ marginBottom: '4px' }}><strong>Jumlah Pertemuan:</strong> {formData.pertemuan.length} ({getTotalDurasi(formData)} Menit)</div>
-            </div>
+          <div style={{ marginBottom: '20px', fontSize: '10.5pt', lineHeight: 1.55 }}>
+            <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px', letterSpacing: '0.02em' }}>I. IDENTIFIKASI DASAR</h3>
+            <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '3%' }} />
+                <col style={{ width: '69%' }} />
+              </colgroup>
+              <tbody>
+                {[
+                  { label: 'Nama Penyusun', value: formData.namaPenyusun || '-' },
+                  { label: 'Sekolah', value: formData.sekolah || '-' },
+                  { label: 'Mata Pelajaran', value: formData.mataPelajaran || '-' },
+                  { label: 'Materi', value: `${formData.materi || '-'}${formData.subMateri ? ` — ${formData.subMateri}` : ''}` },
+                  { label: 'Kelas / Fase', value: `${formData.kelas || '-'} / ${formData.fase || '-'}` },
+                  { label: 'Semester', value: formData.semester || '-' },
+                  { label: 'Jumlah Pertemuan', value: `${formData.pertemuan.length} Pertemuan (${getTotalDurasi(formData)} Menit)` },
+                ].map((row) => (
+                  <tr key={row.label} style={{ border: 'none' }}>
+                    <td style={{ border: 'none', padding: '3px 4px', fontWeight: 600, verticalAlign: 'top' }}>{row.label}</td>
+                    <td style={{ border: 'none', padding: '3px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                    <td style={{ border: 'none', padding: '3px 4px', verticalAlign: 'top' }}>{row.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
             {identifikasiMuridItems.length > 0 && (
               <>
-                <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>II. IDENTIFIKASI MURID</h3>
-                <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-                  {identifikasiMuridItems.map((item) => (
-                    <div key={item.label} style={{ marginBottom: '4px' }}>
-                      <strong>{item.label}:</strong> {item.value}
-                    </div>
-                  ))}
-                </div>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px', letterSpacing: '0.02em' }}>II. IDENTIFIKASI MURID</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
+                    {identifikasiMuridItems.map((item) => (
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </>
             )}
 
             {jenisPengetahuanItems.length > 0 && (
               <>
-                <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>III. JENIS PENGETAHUAN MATERI</h3>
-                <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-                  {jenisPengetahuanItems.map((item) => (
-                    <div
-                      key={item.label}
-                      style={{
-                        marginBottom: '4px',
-                        marginTop: item.label === 'Kaitan dengan Kehidupan' ? '8px' : undefined,
-                      }}
-                    >
-                      <strong>{item.label}:</strong> {item.value}
-                    </div>
-                  ))}
-                </div>
+                <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px', letterSpacing: '0.02em' }}>III. JENIS PENGETAHUAN MATERI</h3>
+                <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '69%' }} />
+                  </colgroup>
+                  <tbody>
+                    {jenisPengetahuanItems.map((item) => (
+                      <tr key={item.label} style={{ border: 'none' }}>
+                        <td style={{ border: 'none', padding: '4px 4px', fontWeight: 600, verticalAlign: 'top' }}>{item.label}</td>
+                        <td style={{ border: 'none', padding: '4px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                        <td style={{ border: 'none', padding: '4px 4px', verticalAlign: 'top', textAlign: 'justify' }}>{item.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </>
             )}
             
-            <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>IV. INTEGRASI NILAI & KARAKTER</h3>
-            <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
-              <div><strong>Nilai Karakter:</strong> {formData.nilaiKarakter && formData.nilaiKarakter.length > 0 ? formData.nilaiKarakter.join(', ') : '-'}</div>
-            </div>
+            <h3 style={{ fontSize: '11.5pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '10px', letterSpacing: '0.02em' }}>IV. INTEGRASI NILAI & KARAKTER</h3>
+            <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '16px', tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '3%' }} />
+                <col style={{ width: '69%' }} />
+              </colgroup>
+              <tbody>
+                <tr style={{ border: 'none' }}>
+                  <td style={{ border: 'none', padding: '3px 4px', fontWeight: 600, verticalAlign: 'top' }}>Nilai Karakter</td>
+                  <td style={{ border: 'none', padding: '3px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                  <td style={{ border: 'none', padding: '3px 4px', verticalAlign: 'top' }}>{formData.nilaiKarakter && formData.nilaiKarakter.length > 0 ? formData.nilaiKarakter.join(', ') : '-'}</td>
+                </tr>
+              </tbody>
+            </table>
 
             <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>V. DIMENSI PROFIL LULUSAN</h3>
             <div style={{ paddingLeft: '8px', marginBottom: '16px' }}>
@@ -1514,10 +1556,25 @@ export const DocumentPreview = ({
                   </EditableSection>
                 </div>
               </div>
-              <div style={{ marginBottom: '4px' }}><strong>Model Pembelajaran:</strong> {formData.modelPembelajaran || '-'}</div>
-              <div style={{ marginBottom: '4px' }}>
-                <strong>Metode Pembelajaran:</strong> {metode_pembelajaran_data && metode_pembelajaran_data.length > 0 ? (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.join(', ') : metode_pembelajaran_data) : '-'}
-              </div>
+              <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginTop: '6px', tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '28%' }} />
+                  <col style={{ width: '3%' }} />
+                  <col style={{ width: '69%' }} />
+                </colgroup>
+                <tbody>
+                  <tr style={{ border: 'none' }}>
+                    <td style={{ border: 'none', padding: '3px 4px', fontWeight: 600, verticalAlign: 'top' }}>Model Pembelajaran</td>
+                    <td style={{ border: 'none', padding: '3px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                    <td style={{ border: 'none', padding: '3px 4px', verticalAlign: 'top' }}>{formData.modelPembelajaran || '-'}</td>
+                  </tr>
+                  <tr style={{ border: 'none' }}>
+                    <td style={{ border: 'none', padding: '3px 4px', fontWeight: 600, verticalAlign: 'top' }}>Metode Pembelajaran</td>
+                    <td style={{ border: 'none', padding: '3px 4px', textAlign: 'center', verticalAlign: 'top' }}>:</td>
+                    <td style={{ border: 'none', padding: '3px 4px', verticalAlign: 'top' }}>{metode_pembelajaran_data && metode_pembelajaran_data.length > 0 ? (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.join(', ') : metode_pembelajaran_data) : '-'}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
             {lintasDisiplinItems.length > 0 && (
@@ -3100,7 +3157,7 @@ export const DocumentPreview = ({
                       borderRadius: '6px',
                     }}>
                       <div style={{ fontWeight: '600', marginBottom: '6px' }}>
-                        {sec.sub_judul?.toLowerCase().includes('model teks') ? '🔍 Analisis Struktur:' : '📝 Bedah Contoh:'}
+                        {sec.sub_judul?.toLowerCase().includes('model teks') ? 'Analisis Struktur:' : 'Bedah Contoh:'}
                       </div>
                       <div 
                         style={{ lineHeight: '1.7' }}
@@ -3141,7 +3198,7 @@ export const DocumentPreview = ({
           {materiData.fakta_unik && (
             <div style={{ marginTop: '24px' }}>
               <h3 style={{ fontWeight: 'bold', fontSize: '14pt', marginBottom: '8px' }}>
-                💡 Tahukah Kamu?
+                Tahukah Kamu?
               </h3>
               <p style={{ textAlign: 'left', lineHeight: '1.8', backgroundColor: '#FEFCE8', padding: '12px' }}>
                 {mathFormatter(materiData.fakta_unik)}

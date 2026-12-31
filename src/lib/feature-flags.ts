@@ -16,7 +16,7 @@ export const ENABLE_PERTEMUAN_DOCS_V2: boolean =
  * Kontrol tampilan format dokumen alternatif (Minimalis Bersih, Modular, dll).
  * Disembunyikan sementara (default false) sampai template benar-benar sempurna.
  */
-export const ENABLE_OUTPUT_FORMAT_SELECTOR: boolean = false;
+export const ENABLE_OUTPUT_FORMAT_SELECTOR: boolean = true;
 
 /**
  * Aturan Akses Mode Sekolah:

@@ -266,10 +266,10 @@ export const FeaturesSection: React.FC = () => {
             <div className="p-5 md:p-6 flex-1 flex flex-col justify-between">
               <div>
                 <h3 className="text-lg md:text-xl font-bold text-foreground mb-2">
-                  Ekspor Word (.docx) & PDF Lengkap Kop
+                  6 Pilihan Layout + Live Preview Export
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                  1-klik unduh dokumen rapi standar F4/A4 dengan Kop Sekolah resmi dan lembar pengesahan. Tabel dan margin sudah presisi, siap cetak tanpa repot diedit lagi.
+                  Pilih tampilan <strong>Tabel Lengkap</strong>, <strong>Minimalis Bersih</strong>, <strong>Ringkasan 1 Halaman</strong>, hingga <strong>Panduan Mengajar</strong> dengan Live Preview WYSIWYG &amp; mode Fullscreen sebelum unduh Word (.docx) atau PDF lengkap Kop Sekolah.
                 </p>
               </div>
               <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer">
@@ -530,8 +530,8 @@ export const FeaturesSection: React.FC = () => {
             <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/40 border border-border/60">
               <Pencil className="w-5 h-5 text-pink-600 flex-shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-bold text-sm text-foreground">Edit Manual & Asisten AI</h4>
-                <p className="text-xs text-muted-foreground">Perbaiki bagian tertentu dokumen dengan instruksi teks santai.</p>
+                <h4 className="font-bold text-sm text-foreground">Revisi RPP via Chat AI &amp; Diff</h4>
+                <p className="text-xs text-muted-foreground">Revisi bagian RPP lewat chat/suara dengan Review Diff Terima/Tolak &amp; Undo tanpa merusak format Word.</p>
               </div>
             </div>
 
@@ -562,8 +562,8 @@ export const FeaturesSection: React.FC = () => {
             <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/40 border border-border/60">
               <Heart className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-bold text-sm text-foreground">KBC Kemenag (Madrasah)</h4>
-                <p className="text-xs text-muted-foreground">Dukungan penuh Kurikulum Berbasis Cinta untuk RA, MI, MTs, MA.</p>
+                <h4 className="font-bold text-sm text-foreground">KBC Kemenag &amp; KKA / 7KAIH</h4>
+                <p className="text-xs text-muted-foreground">Dukungan Kurikulum Berbasis Cinta (Madrasah) plus integrasi Koding &amp; AI, 7KAIH, serta SIKAP.</p>
               </div>
             </div>
 

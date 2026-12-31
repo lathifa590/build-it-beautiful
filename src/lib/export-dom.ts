@@ -190,6 +190,7 @@ table{width:100%!important;border-collapse:collapse!important;margin-bottom:12px
 tr{display:table-row!important}
 td,th{border:1px solid #000;padding:6px 8px;vertical-align:top;
   display:table-cell!important;word-wrap:break-word;overflow-wrap:break-word}
+table.borderless-layout,table.borderless-layout tr,table.borderless-layout td,table.borderless-layout th{border:none!important;padding:3px 4px!important}
 /* Headings */
 h1{font-size:16pt;font-weight:bold;margin:12px 0 6px}
 h2{font-size:14pt;font-weight:bold;margin:10px 0 5px}

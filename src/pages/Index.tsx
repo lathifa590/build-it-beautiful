@@ -692,8 +692,18 @@ const Index = () => {
 
   const [showExportFormatDialog, setShowExportFormatDialog] = useState(false);
   const [exportTarget, setExportTarget] = useState<'current' | 'all' | 'pdf' | null>(null);
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('tabel');
-  const outputFormatRef = useRef<OutputFormat>('tabel');
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>(() => {
+    const saved = localStorage.getItem('modulajar_export_format') as OutputFormat | null;
+    return saved && saved in OUTPUT_FORMAT_LABELS ? saved : 'tabel';
+  });
+  const outputFormatRef = useRef<OutputFormat>(outputFormat);
+  const exportPreviewRef = useRef<HTMLDivElement>(null);
+
+  const handleOutputFormatChange = useCallback((val: OutputFormat) => {
+    setOutputFormat(val);
+    outputFormatRef.current = val;
+    localStorage.setItem('modulajar_export_format', val);
+  }, []);
 
   // 🚩 FEATURE FLAG — set ke `true` untuk mengaktifkan dialog pemilihan format.
   // Saat false: tombol Export langsung mengunduh tanpa menampilkan dialog format.
@@ -3383,6 +3393,50 @@ img{max-width:100%}
                   isExporting={v2Export.isExporting}
                   buildPlan={v2BuildPlan}
                   onExport={handleRunV2Export}
+                  outputFormat={outputFormat}
+                  onOutputFormatChange={handleOutputFormatChange}
+                  renderPreview={(fmt) => {
+                    const activeDoc = v2Aktif?.dokumen[v2ActiveJenis];
+                    if (!activeDoc) {
+                      return (
+                        <div className="py-12 text-center text-xs text-muted-foreground">
+                          Belum ada konten pada tab aktif untuk ditampilkan.
+                        </div>
+                      );
+                    }
+                    return (
+                      <DocumentPreview
+                        contentRef={exportPreviewRef}
+                        activeTab={V2_TAB_MAP[v2ActiveJenis]}
+                        formData={formData}
+                        generatedSteps={
+                          v2ActiveJenis === 'modul'
+                            ? ({
+                                ...(pertemuanV2.result.modulPreface ?? {}),
+                                pertemuan: [activeDoc],
+                              } as unknown as GeneratedSteps)
+                            : null
+                        }
+                        lkpdData={v2ActiveJenis === 'lkpd' ? (activeDoc as LKPDData) : null}
+                        asesmenData={v2ActiveJenis === 'asesmen' ? (activeDoc as AsesmenData) : null}
+                        materiData={v2ActiveJenis === 'materi' ? (activeDoc as MateriData) : null}
+                        tindakLanjutData={
+                          v2ActiveJenis === 'refleksi' ? (activeDoc as TindakLanjutData) : null
+                        }
+                        bankSoalData={v2ActiveJenis === 'soal' ? (activeDoc as BankSoalData) : null}
+                        generatedImage={generatedImage}
+                        soalImage={soalImage}
+                        letterheadUrl={letterheadUrl}
+                        isLetterheadEnabled={isLetterheadEnabled}
+                        includeImages={Object.values(soalConfig.typeConfigs).some(c => c.useImages)}
+                        outputFormat={fmt}
+                        isExportMode={true}
+                        isModulComplete={true}
+                        generatingPertemuanIndex={null}
+                        v2Mode={true}
+                      />
+                    );
+                  }}
                 />
               )}
 
@@ -3433,16 +3487,12 @@ img{max-width:100%}
                   onOpenSoalModal={handleV2OpenSoalModal}
                   renderDokumen={({ jenis, dokumen }) => (
                     <div className="flex flex-col h-full relative">
-                      {/* Format Selector UI */}
+                      {/* Format Selector UI — sticky di atas pratinjau */}
                       {ENABLE_OUTPUT_FORMAT_SELECTOR && (
-                        <div className="flex justify-end mb-4 print:hidden" data-no-export="true">
-                          <div className="flex items-center space-x-2 bg-background p-2 rounded-lg border shadow-sm">
-                            <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">Tampilan:</span>
-                            <Select value={outputFormat} onValueChange={(val: OutputFormat) => {
-                              setOutputFormat(val);
-                              outputFormatRef.current = val;
-                              localStorage.setItem('modulajar_export_format', val);
-                            }}>
+                        <div className="sticky top-0 z-10 flex justify-end mb-3 py-1 print:hidden" data-no-export="true">
+                          <div className="flex items-center space-x-2 bg-background/95 backdrop-blur px-2.5 py-1.5 rounded-lg border-2 border-foreground/20 shadow-sm">
+                            <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Tampilan:</span>
+                            <Select value={outputFormat} onValueChange={handleOutputFormatChange}>
                               <SelectTrigger className="w-[200px] h-8 text-sm bg-background border-input hover:bg-accent focus:ring-1 focus:ring-ring">
                                 <SelectValue placeholder="Pilih Tampilan" />
                               </SelectTrigger>
@@ -3503,16 +3553,12 @@ img{max-width:100%}
                 />
               ) : (
               <div className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8 relative">
-                {/* Format Selector UI */}
+                {/* Format Selector UI — sticky di atas pratinjau */}
                 {ENABLE_OUTPUT_FORMAT_SELECTOR && (
-                  <div className="flex justify-end mb-4 print:hidden" data-no-export="true">
-                    <div className="flex items-center space-x-2 bg-background p-2 rounded-lg border shadow-sm">
-                      <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">Tampilan:</span>
-                            <Select value={outputFormat} onValueChange={(val: OutputFormat) => {
-                              setOutputFormat(val);
-                              outputFormatRef.current = val;
-                              localStorage.setItem('modulajar_export_format', val);
-                            }}>
+                  <div className="sticky top-0 z-10 flex justify-end mb-3 py-1 print:hidden" data-no-export="true">
+                    <div className="flex items-center space-x-2 bg-background/95 backdrop-blur px-2.5 py-1.5 rounded-lg border-2 border-foreground/20 shadow-sm">
+                      <span className="text-xs font-bold text-muted-foreground whitespace-nowrap">Tampilan:</span>
+                            <Select value={outputFormat} onValueChange={handleOutputFormatChange}>
                         <SelectTrigger className="w-[200px] h-8 text-sm bg-background border-input hover:bg-accent focus:ring-1 focus:ring-ring">
                           <SelectValue placeholder="Pilih Tampilan" />
                         </SelectTrigger>

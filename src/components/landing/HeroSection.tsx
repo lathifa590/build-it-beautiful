@@ -36,8 +36,8 @@ export const HeroSection = () => {
 
             {/* Subheadline */}
             <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl mx-auto lg:mx-0">
-              Aplikasi cerdas pembuat <strong>Modul Ajar</strong>, <strong>LKPD</strong>, <strong>Asesmen</strong>, hingga <strong>Prota & Promes</strong> otomatis. 
-              Mendukung <strong>Kurikulum Merdeka</strong>, pendekatan <strong>Pembelajaran Mendalam (Deep Learning)</strong>, dan <strong>KBC Kemenag</strong> dengan fitur <strong>Edit AI</strong> & <strong>Regenerate</strong> instan.
+              Aplikasi cerdas pembuat <strong>Modul Ajar</strong>, <strong>LKPD</strong>, <strong>Asesmen</strong>, hingga <strong>Prota &amp; Prosem</strong> otomatis. 
+              Mendukung <strong>Kurikulum Merdeka (Deep Learning)</strong>, <strong>KBC Kemenag</strong>, &amp; <strong>KKA/7KAIH</strong>—lengkap dengan <strong>Revisi via Chat AI</strong> dan <strong>6 Pilihan Layout Siap Cetak</strong>.
             </p>
 
             {/* CTA Buttons */}
@@ -63,9 +63,9 @@ export const HeroSection = () => {
 
             {/* Trust Badge */}
             <div className="mt-6 flex flex-wrap justify-center lg:justify-start gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <span>✓ Akses Penuh Semua Fitur</span>
-              <span>✓ Export PDF & Word</span>
-              <span>✓ Kurikulum Merdeka & KBC</span>
+              <span>✓ Revisi RPP via Chat AI</span>
+              <span>✓ 6 Pilihan Layout &amp; Live Preview</span>
+              <span>✓ Export Word &amp; PDF WYSIWYG</span>
             </div>
           </div>
 
