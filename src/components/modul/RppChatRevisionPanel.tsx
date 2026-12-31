@@ -765,7 +765,7 @@ export const RppChatFloatingTrigger: React.FC<{ onClick: () => void }> = ({ onCl
     <button
       type="button"
       onClick={onClick}
-      className="print:hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg border-2 border-black transition-transform hover:scale-[1.02] active:scale-95"
+      className="print:hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold border-2 border-foreground shadow-brutal hover:translate-x-[1px] hover:translate-y-[1px] transition-all active:scale-95"
     >
       <MessageSquareText className="w-4 h-4" />
       <span>✨ Revisi via Chat AI</span>
