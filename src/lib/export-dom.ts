@@ -392,6 +392,70 @@ export const LAYOUT_THEME_CSS = `
 .fmt-ringkasan-1hal table.r1-sig td {
   border: none !important; padding: 2px 6px !important; text-align: center; vertical-align: top;
 }
+
+/* === LAYOUT: PANDUAN MENGAJAR (Clipboard Quick Guide — Forest #166534 & Slate #1E293B) === */
+.fmt-panduan-kelas {
+  font-family: 'Segoe UI', 'Calibri', Arial, sans-serif !important;
+  font-size: 8.1pt !important;
+  line-height: 1.3 !important;
+  color: #0f172a !important;
+  padding: 1.1cm 1.35cm 1.0cm 1.35cm !important;
+}
+.fmt-panduan-kelas p,
+.fmt-panduan-kelas li,
+.fmt-panduan-kelas td,
+.fmt-panduan-kelas th { line-height: 1.3 !important; }
+.fmt-panduan-kelas table.pm-hero {
+  width: 100%; border-collapse: collapse; border: none !important;
+  border-top: 2.5px solid #166534 !important; border-bottom: 2px solid #1E293B !important;
+  margin-bottom: 8px !important;
+}
+.fmt-panduan-kelas table.pm-hero td { border: none !important; vertical-align: middle; }
+.fmt-panduan-kelas table.pm-prep {
+  width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
+  margin-bottom: 8px !important; font-size: 7.9pt;
+}
+.fmt-panduan-kelas table.pm-prep td {
+  border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; vertical-align: top;
+}
+.fmt-panduan-kelas table.pm-flow {
+  width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
+  margin-bottom: 8px !important; font-size: 7.9pt;
+}
+.fmt-panduan-kelas table.pm-flow th {
+  background-color: #1E293B !important; color: #ffffff !important;
+  font-size: 7.7pt; font-weight: 700; padding: 4px 6px !important;
+  border: 1px solid #1E293B !important; text-transform: uppercase;
+}
+.fmt-panduan-kelas table.pm-flow td {
+  border: 1px solid #cbd5e1 !important; padding: 4px 6px !important; vertical-align: top;
+}
+.fmt-panduan-kelas table.pm-flow tr.pm-phase td {
+  background-color: #DCFCE7 !important; color: #166534 !important;
+  font-weight: 800; font-size: 7.8pt; padding: 3.5px 6px !important;
+  border: 1px solid #86efac !important; text-transform: uppercase; letter-spacing: 0.02em;
+}
+.fmt-panduan-kelas table.pm-flow td.pm-chk {
+  text-align: center; vertical-align: middle !important; font-size: 10pt; color: #475569;
+}
+.fmt-panduan-kelas table.pm-flow td.pm-time {
+  text-align: center; vertical-align: middle !important; background-color: #F8FAFC !important;
+}
+.fmt-panduan-kelas table.pm-flow td.pm-cue-amber {
+  background-color: #FFFBEB !important;
+}
+.fmt-panduan-kelas table.pm-notes {
+  width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
+  margin-top: 6px !important; font-size: 7.9pt;
+  page-break-inside: avoid !important; break-inside: avoid !important;
+}
+.fmt-panduan-kelas table.pm-notes td {
+  border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; vertical-align: top;
+  background-color: #F8FAFC;
+}
+.fmt-panduan-kelas .pm-dot-line {
+  border-bottom: 1px dotted #94a3b8; height: 15px; width: 100%; margin-top: 2px;
+}
 `;
 
 export const WORD_EXPORT_CSS = `

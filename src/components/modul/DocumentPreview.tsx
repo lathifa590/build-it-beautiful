@@ -960,13 +960,15 @@ export const DocumentPreview = ({
   const activePertemuanNum = exportContext?.pertemuanKe ?? (safePertemuan[0] as any)?.nomorPertemuan ?? 1;
   const rootThemeClass = isRingkasan
     ? 'fmt-ringkasan-1hal'
-    : isModernEditorial
-      ? 'fmt-modern-editorial'
-      : isFormalKm
-        ? 'fmt-formal-km'
-        : isDualMode
-          ? `fmt-dual-mode ${isDualSiswa ? 'dual-siswa' : 'dual-guru'}`
-          : '';
+    : isPanduan
+      ? 'fmt-panduan-kelas'
+      : isModernEditorial
+        ? 'fmt-modern-editorial'
+        : isFormalKm
+          ? 'fmt-formal-km'
+          : isDualMode
+            ? `fmt-dual-mode ${isDualSiswa ? 'dual-siswa' : 'dual-guru'}`
+            : '';
 
   // Filter item-item opsional agar poin kosong / "-" / "Tidak relevan" tidak dimunculkan di Preview & Export Word
   const filterItems = (items: Array<{ label: string; value?: string | null }>) =>
@@ -1062,11 +1064,363 @@ export const DocumentPreview = ({
       className={`document-preview bg-white mx-auto p-6 md:p-12 text-black ${rootThemeClass}`}
       style={{ width: '100%', maxWidth: '210mm' }}
     >
-      {(isNewThemeLayout || isRingkasan) && <style>{LAYOUT_THEME_CSS}</style>}
+      {(isNewThemeLayout || isRingkasan || isPanduan) && <style>{LAYOUT_THEME_CSS}</style>}
       {/* TAB CONTENT: MODUL */}
       <div data-section="modul" style={getSectionStyle('modul')}>
-        {/* DEDICATED 1-PAGE A4 RINGKASAN LAYOUT */}
-        {isRingkasan ? (() => {
+        {/* DEDICATED 1-PAGE CLIPBOARD PANDUAN MENGAJAR (QUICK GUIDE) */}
+        {isPanduan ? (() => {
+          const activeP: any = safePertemuan[0] || {};
+          const activeDurasiNum = parseInt(String(activeP.durasi || formData.pertemuan[activePertemuanNum - 1]?.durasi || '80').replace(/\D/g, ''), 10) || 80;
+
+          const trimText = (text: string, maxLen = 130): string => {
+            const clean = String(text || '').replace(/\s+/g, ' ').replace(/\*\*/g, '').trim();
+            if (!clean) return '';
+            if (clean.length <= maxLen) return clean;
+            return clean.slice(0, maxLen - 1).replace(/[,;:\s]+$/, '') + '…';
+          };
+
+          const parseMin = (d?: string): number => {
+            if (!d) return 0;
+            const m = String(d).match(/\d+/);
+            return m ? parseInt(m[0], 10) : 0;
+          };
+
+          const pad2 = (n: number) => String(n).padStart(2, '0');
+
+          const metodeStr = metode_pembelajaran_data && (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.length > 0 : Boolean(metode_pembelajaran_data))
+            ? (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.join(', ') : String(metode_pembelajaran_data))
+            : '-';
+
+          // Extract TP bullets (up to 2-3 concise items)
+          const rawTp = String(formData.tujuanPembelajaran || generatedSteps?.tujuan_pembelajaran || '').trim();
+          const tpItems = rawTp
+            .split(/\r?\n/)
+            .map((l) => l.replace(/^\s*(?:TP\s*\d+[\s.:;-]*|\d+[.)]\s*|[-•*]\s*)/i, '').trim())
+            .filter(Boolean)
+            .slice(0, 3);
+          const ruangFisik = formData.lingkunganPembelajaran?.ruangFisik;
+
+          // Build dynamic checklist items
+          const lkpdTitle = (lkpdData as any)?.judul_lkpd || (lkpdData as any)?.aktivitas_utama?.[0]?.judul;
+          const aData = asesmenData as any;
+          const rubrikNames = aData?.asesmen_proses?.rubrik?.map((r: any) => r.aspek || r.kriteria).filter(Boolean).slice(0, 2).join(' & ');
+          const digitalHint = pemanfaatanDigitalItems[0]?.value;
+          const prepChecks = [
+            lkpdTitle
+              ? `Siapkan & gandakan LKPD "${trimText(lkpdTitle, 58)}" serta bahan bacaan ${formData.materi || 'materi'}`
+              : `Siapkan bahan bacaan & lembar kerja (LKPD) materi ${formData.materi || formData.mataPelajaran} per kelompok`,
+            digitalHint
+              ? `Siapkan media belajar: ${trimText(digitalHint, 78)}`
+              : `Cek kesiapan media tayang/visual & alat peraga materi ${formData.materi || 'hari ini'}`,
+            `Siapkan pertanyaan pemantik & stimulus pembuka untuk sesi ${formData.modelPembelajaran || 'pembelajaran inti'}`,
+            rubrikNames
+              ? `Bawa lembar observasi diskusi & rubrik penilaian proses (${trimText(rubrikNames, 50)})`
+              : `Bawa lembar observasi keaktifan murid & rubrik penilaian proses (skor 1–4)`,
+          ];
+
+          // Normalize prinsip to concise tag + practical teacher tip
+          const buildCue = (prinsipRaw?: string, pemantik?: string, fallbackTip?: string): { isPemantik: boolean; label: string; text: string } => {
+            if (pemantik) {
+              return { isPemantik: true, label: 'Tanyakan:', text: `"${pemantik.replace(/^"|"$/g, '')}"` };
+            }
+            const p = String(prinsipRaw || '');
+            if (/joyful|menggembirakan/i.test(p)) {
+              return { isPemantik: false, label: '★ Joyful', text: fallbackTip || 'Jaga ritme tetap seru & libatkan seluruh kelompok aktif.' };
+            }
+            if (/meaningful|bermakna/i.test(p)) {
+              return { isPemantik: false, label: '★ Meaningful', text: fallbackTip || 'Kaitkan temuan murid dengan contoh nyata kehidupan sehari-hari.' };
+            }
+            return { isPemantik: false, label: '★ Mindful', text: fallbackTip || 'Pastikan seluruh murid fokus & memahami instruksi sebelum mulai.' };
+          };
+
+          interface FlowRow {
+            start: number;
+            end: number;
+            dur: number;
+            title: string;
+            action: string;
+            cue: { isPemantik: boolean; label: string; text: string };
+          }
+          interface PhaseGroup {
+            header: string;
+            rows: FlowRow[];
+          }
+
+          let cursor = 0;
+          const phaseGroups: PhaseGroup[] = [];
+
+          const pushSteps = (
+            phaseTitle: string,
+            rawItems: Array<{ prefix?: string; item: any }>,
+            phaseDurFallback: number,
+            defaultPhasePrinsip?: string
+          ) => {
+            const phaseStart = cursor;
+            const rows: FlowRow[] = [];
+            const fallbackEach = Math.max(3, Math.round(phaseDurFallback / Math.max(1, rawItems.length)));
+
+            rawItems.forEach(({ prefix, item }) => {
+              const dur = parseMin(item?.durasi) || fallbackEach;
+              const start = cursor;
+              const end = cursor + dur;
+              cursor = end;
+
+              const baseTitle = item?.sintaks || item?.kegiatan || 'Langkah Pembelajaran';
+              const subs = Array.isArray(item?.sub_kegiatan) ? item.sub_kegiatan : [];
+              const firstSubTitle = subs[0]?.judul ? ` (${trimText(subs[0].judul, 38)})` : '';
+              const fullTitle = prefix
+                ? `${prefix} • ${baseTitle}${subs.length === 1 && firstSubTitle ? firstSubTitle : ''}`
+                : `${baseTitle}${subs.length === 1 && firstSubTitle ? firstSubTitle : ''}`;
+
+              const actionParts: string[] = [];
+              let pemantik = '';
+              subs.slice(0, 2).forEach((sub: any) => {
+                const acts = Array.isArray(sub.aktivitas) && sub.aktivitas.length > 0
+                  ? sub.aktivitas
+                  : [...(sub.aktivitas_guru || []), ...(sub.aktivitas_siswa || [])];
+                if (acts.length > 0) {
+                  actionParts.push(trimText(acts[0], 95));
+                  if (acts.length > 1 && actionParts.join(' ').length < 90) {
+                    actionParts.push(trimText(acts[1], 70));
+                  }
+                } else if (sub.judul) {
+                  actionParts.push(trimText(sub.judul, 85));
+                }
+                if (!pemantik && Array.isArray(sub.pertanyaan_pemantik) && sub.pertanyaan_pemantik[0]) {
+                  pemantik = trimText(sub.pertanyaan_pemantik[0], 95);
+                }
+              });
+
+              const actionText = actionParts.length > 0
+                ? actionParts.join(' ')
+                : trimText(item?.deskripsi || `Fasilitasi kegiatan ${baseTitle.toLowerCase()} bersama murid.`, 120);
+
+              const cue = buildCue(item?.prinsip || defaultPhasePrinsip, pemantik);
+              rows.push({ start, end, dur, title: fullTitle, action: actionText, cue });
+            });
+
+            const phaseTotal = Math.max(0, cursor - phaseStart);
+            phaseGroups.push({
+              header: `${phaseTitle} • ${phaseTotal} Menit (${pad2(phaseStart)}' – ${pad2(cursor)}')`,
+              rows,
+            });
+          };
+
+          // 1. Pendahuluan
+          const awalTahap = activeP.tahap_awal;
+          const awalKeg = Array.isArray(awalTahap?.kegiatan) && awalTahap.kegiatan.length > 0
+            ? awalTahap.kegiatan
+            : [
+                { sintaks: 'Orientasi & Tujuan', durasi: '5 menit', prinsip: 'Mindful', deskripsi: 'Salam, doa bersama, cek kehadiran, dan penyampaian tujuan pembelajaran.' },
+                { sintaks: 'Apersepsi & Motivasi', durasi: '10 menit', prinsip: 'Joyful', deskripsi: `Tanya jawab pemantik pengalaman awal murid terkait ${formData.materi || 'materi'}.` },
+              ];
+          pushSteps(
+            'PENDAHULUAN',
+            awalKeg.map((item: any) => ({ item })),
+            parseMin(awalTahap?.durasi) || 15,
+            awalTahap?.prinsip
+          );
+
+          // 2. Kegiatan Inti
+          const intiTahap = activeP.tahap_inti;
+          const intiItems: Array<{ prefix?: string; item: any }> = [];
+          if (intiTahap && hasFaseInti(intiTahap)) {
+            intiTahap.fase_pembelajaran!.forEach((fase) => {
+              (fase.sintaks || []).forEach((s) => {
+                intiItems.push({ prefix: fase.nama, item: s });
+              });
+            });
+          } else if (Array.isArray(intiTahap?.kegiatan) && intiTahap.kegiatan.length > 0) {
+            intiTahap.kegiatan.forEach((k: any) => intiItems.push({ item: k }));
+          } else {
+            intiItems.push({
+              prefix: 'INTI',
+              item: { sintaks: formData.modelPembelajaran || 'Eksplorasi & Praktik', durasi: `${Math.max(30, activeDurasiNum - 25)} menit`, prinsip: 'Meaningful', deskripsi: `Bimbing murid mengeksplorasi dan menerapkan materi ${formData.materi || 'utama'} melalui LKPD & diskusi kelompok.` },
+            });
+          }
+          const intiHeaderLabel = formData.modelPembelajaran
+            ? `KEGIATAN INTI (${formData.modelPembelajaran.toUpperCase()})`
+            : 'KEGIATAN INTI';
+          pushSteps(
+            intiHeaderLabel,
+            intiItems,
+            parseMin(intiTahap?.durasi) || Math.max(30, activeDurasiNum - 25),
+            intiTahap?.prinsip
+          );
+
+          // 3. Penutup
+          const penutupTahap = activeP.tahap_penutup;
+          const penutupKeg = Array.isArray(penutupTahap?.kegiatan) && penutupTahap.kegiatan.length > 0
+            ? penutupTahap.kegiatan
+            : [
+                { sintaks: 'Refleksi & Kesimpulan', durasi: '7 menit', prinsip: 'Mindful', deskripsi: 'Murid menuliskan refleksi singkat lalu menyusun kesimpulan bersama guru.' },
+                { sintaks: 'Apresiasi & Penutup', durasi: '3 menit', prinsip: 'Joyful', deskripsi: 'Apresiasi kerja sama murid, info agenda pertemuan berikutnya, doa & salam.' },
+              ];
+          pushSteps(
+            'PENUTUP',
+            penutupKeg.map((item: any) => ({ item })),
+            parseMin(penutupTahap?.durasi) || 10,
+            penutupTahap?.prinsip
+          );
+
+          const remHint = tindakLanjutData?.remedial ? trimText(tindakLanjutData.remedial, 36) : 'Bimbingan kelompok kecil';
+          const pengHint = tindakLanjutData?.pengayaan ? trimText(tindakLanjutData.pengayaan, 36) : 'Tugas tantangan mandiri';
+
+          return (
+            <div>
+              {/* 1. Top Clipboard Header Bar (2 Kolom) */}
+              <table className="pm-hero">
+                <tbody>
+                  <tr>
+                    <td style={{ width: '80%', padding: '7px 10px 7px 0' }}>
+                      <div style={{ fontSize: '7.4pt', fontWeight: 800, color: '#166534', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: '2px' }}>
+                        PANDUAN MENGAJAR DI KELAS (QUICK GUIDE)
+                      </div>
+                      <h1 style={{ fontSize: '13pt', fontWeight: 800, color: '#1E293B', margin: 0, lineHeight: 1.18 }}>
+                        {formData.mataPelajaran || 'Mata Pelajaran'} &mdash; {formData.materi || formData.subMateri || 'Materi'} ({formattedKelasLabel} / Fase {formData.fase || '-'})
+                      </h1>
+                      <div style={{ fontSize: '7.9pt', color: '#475569', marginTop: '2px' }}>
+                        Guru: {formData.namaPenyusun || '-'} &nbsp;|&nbsp; {formData.sekolah || '-'} &nbsp;|&nbsp; Model: {formData.modelPembelajaran || '-'} &nbsp;|&nbsp; Metode: {metodeStr}
+                      </div>
+                    </td>
+                    <td style={{ width: '20%', backgroundColor: '#166534', color: '#ffffff', textAlign: 'center', padding: '7px 6px' }}>
+                      <div style={{ fontSize: '7.8pt', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                        PERTEMUAN {activePertemuanNum}
+                      </div>
+                      <div style={{ fontSize: '11.5pt', fontWeight: 800, marginTop: '1px' }}>
+                        {cursor || activeDurasiNum} Menit
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* 2. Target Pertemuan & Ceklis Persiapan (2 Kolom) */}
+              <table className="pm-prep" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '50%' }} />
+                  <col style={{ width: '50%' }} />
+                </colgroup>
+                <tbody>
+                  <tr>
+                    <td style={{ backgroundColor: '#F0FDF4' }}>
+                      <div style={{ fontWeight: 800, color: '#166534', fontSize: '7.9pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        TARGET PERTEMUAN {activePertemuanNum}
+                      </div>
+                      {tpItems.length > 0 ? (
+                        tpItems.map((tp, idx) => (
+                          <div key={idx} style={{ marginBottom: '2.5px', textAlign: 'justify' }}>
+                            &bull; {trimText(tp, 125)}
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ marginBottom: '2.5px' }}>&bull; Murid memahami dan menerapkan konsep {formData.materi || 'materi utama'}.</div>
+                      )}
+                      {ruangFisik && (
+                        <div style={{ marginTop: '3px', color: '#14532d' }}>
+                          <strong>&bull; Formasi Kelas:</strong> {trimText(ruangFisik, 105)}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ backgroundColor: '#FFFBEB' }}>
+                      <div style={{ fontWeight: 800, color: '#B45309', fontSize: '7.9pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        CEKLIS PERSIAPAN SEBELUM MASUK KELAS
+                      </div>
+                      {prepChecks.map((chk, idx) => (
+                        <div key={idx} style={{ marginBottom: '2.5px' }}>
+                          &#9744; {chk}
+                        </div>
+                      ))}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* 3. Tabel Alur Mengajar Menit-per-Menit (4 Kolom: 4% | 10% | 57% | 29%) */}
+              <table className="pm-flow" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '4%' }} />
+                  <col style={{ width: '10%' }} />
+                  <col style={{ width: '57%' }} />
+                  <col style={{ width: '29%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'center' }}>&#10003;</th>
+                    <th style={{ textAlign: 'center' }}>WAKTU</th>
+                    <th style={{ textAlign: 'left' }}>LANGKAH &amp; AKSI DI KELAS</th>
+                    <th style={{ textAlign: 'left' }}>PEMANTIK / KUE GURU</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {phaseGroups.map((group) => (
+                    <React.Fragment key={group.header}>
+                      <tr className="pm-phase">
+                        <td colSpan={4}>{group.header}</td>
+                      </tr>
+                      {group.rows.map((r, rIdx) => (
+                        <tr key={`${group.header}-${rIdx}`}>
+                          <td className="pm-chk">&#9744;</td>
+                          <td className="pm-time">
+                            <div style={{ fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap' }}>
+                              {pad2(r.start)}&rsquo;&ndash;{pad2(r.end)}&rsquo;
+                            </div>
+                            <div style={{ fontSize: '7.2pt', color: '#64748b' }}>({r.dur} mnt)</div>
+                          </td>
+                          <td>
+                            <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '1.5px' }}>{r.title}</div>
+                            <div style={{ color: '#334155', textAlign: 'justify' }}>{r.action}</div>
+                          </td>
+                          <td className={r.cue.isPemantik ? 'pm-cue-amber' : ''}>
+                            <div style={{ fontWeight: 700, color: r.cue.isPemantik ? '#B45309' : '#166534', marginBottom: '1.5px' }}>
+                              {r.cue.label}
+                            </div>
+                            <div style={{ fontStyle: r.cue.isPemantik ? 'italic' : 'normal', color: '#334155' }}>
+                              {r.cue.text}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* 4. Catatan Lapangan & Tindak Lanjut Cepat (Menggantikan Tanda Tangan) */}
+              <table className="pm-notes" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '50%' }} />
+                  <col style={{ width: '50%' }} />
+                </colgroup>
+                <tbody>
+                  <tr>
+                    <td>
+                      <div style={{ fontWeight: 800, color: '#1E293B', fontSize: '7.8pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        CATATAN LAPANGAN GURU (ISI SELESAI MENGAJAR)
+                      </div>
+                      <div style={{ color: '#475569' }}>Ketercapaian waktu / kendala kelas:</div>
+                      <div className="pm-dot-line" />
+                      <div className="pm-dot-line" />
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 800, color: '#166534', fontSize: '7.8pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        TINDAK LANJUT CEPAT (PERTEMUAN BERIKUTNYA)
+                      </div>
+                      <div style={{ color: '#334155', marginBottom: '4px' }}>
+                        Murid perlu Remedial (<em>{remHint}</em>):
+                        <div className="pm-dot-line" />
+                      </div>
+                      <div style={{ color: '#334155' }}>
+                        Murid siap Pengayaan (<em>{pengHint}</em>):
+                        <div className="pm-dot-line" />
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          );
+        })() : isRingkasan ? (() => {
           const activeP: any = safePertemuan[0] || {};
           const totalPertemuanCount = formData.pertemuan.length || safePertemuan.length || 1;
           const activeDurasi = activeP.durasi || formData.pertemuan[activePertemuanNum - 1]?.durasi || '80';
