@@ -3175,6 +3175,71 @@ INGAT: semua deskripsi harus spesifik dan berbeda untuk materi ini — tidak bol
         break;
       }
 
+      case "chat-revise": {
+        const activeTab = String(data.activeTab || "modul");
+        const sectionsObj = data.sections && typeof data.sections === "object" ? data.sections : {};
+        const focusedSection = data.focusedSection ? String(data.focusedSection) : "";
+        const instruction = String(data.instruction || "").trim();
+        const historyList = Array.isArray(data.history) ? data.history.slice(-6) : [];
+        const ctx = data.context || {};
+
+        if (!instruction) {
+          throw new Error("Instruksi revisi tidak boleh kosong.");
+        }
+
+        const sectionKeys = Object.keys(sectionsObj);
+        const sectionsSummary = sectionKeys
+          .map((k) => {
+            const sec = sectionsObj[k];
+            const rawJson = JSON.stringify(sec?.value ?? "", null, 2);
+            const trimmed = rawJson.length > 6000 ? rawJson.slice(0, 6000) + "...(terpotong)" : rawJson;
+            return `### KEY: "${k}" (${sec?.label || k})\n${trimmed}`;
+          })
+          .join("\n\n");
+
+        const historyText = historyList.length > 0
+          ? historyList
+              .map((m: any) => `${m.role === "user" ? "Guru" : "AI"}: ${String(m.text || "").slice(0, 400)}`)
+              .join("\n")
+          : "(Belum ada riwayat percakapan sebelumnya)";
+
+        systemPrompt = `Kamu adalah Asisten AI Revisi Perangkat Ajar (RPP / Modul Ajar, LKPD, Asesmen, Materi, Tindak Lanjut) untuk guru Indonesia.
+Tugasmu adalah berdiskusi atau merevisi bagian dokumen secara bedah (surgical edit) berdasarkan instruksi guru.
+
+ATURAN WAJIB:
+1. Jawab selalu dalam Bahasa Indonesia yang santai, profesional, dan membantu.
+2. Kamu HANYA boleh mengubah KEY yang tersedia dalam daftar sections: ${JSON.stringify(sectionKeys)}.
+3. STRUKTUR DATA HARUS IDENTIK: Jika nilai asli sebuah KEY berupa string, hasil di "patches" WAJIB string. Jika berupa array of string, WAJIB array of string. Jika berupa object/nested array (misal tahap_awal, tahap_inti, tahap_penutup, rubrik, aktivitas_utama), WAJIB mempertahankan seluruh properti/skema JSON aslinya agar tampilan & export Word tidak rusak!
+4. HANYA masukkan KEY yang benar-benar berubah ke dalam objek "patches". Bagian yang tidak diminta diubah JANGAN dimasukkan ke "patches".
+5. Jika guru hanya bertanya / berdiskusi tanpa meminta perubahan dokumen, kembalikan "patches": {} (objek kosong) dan jawab pertanyaannya di "reply".
+6. Format output WAJIB JSON murni valid:
+{
+  "reply": "Penjelasan singkat & ramah tentang revisi yang dilakukan (atau jawaban pertanyaan guru)",
+  "patches": {
+    "<sectionKey>": <nilai_baru_sesuai_skema_asli>
+  }
+}`;
+
+        userPrompt = `Konteks Dokumen:
+- Tab aktif: ${activeTab}
+- Mata Pelajaran: ${ctx.mataPelajaran || "-"}
+- Kelas / Fase: ${ctx.kelas || "-"} ${ctx.fase ? `(Fase ${ctx.fase})` : ""}
+- Materi / Topik: ${ctx.materi || "-"}
+${focusedSection ? `- FOKUS SEKSI YANG DIPILIH GURU: "${focusedSection}" (utamakan merevisi seksi ini kecuali instruksi menyebut seksi lain)` : ""}
+
+Riwayat Percakapan Terakhir:
+${historyText}
+
+Daftar Seksi Dokumen Saat Ini:
+${sectionsSummary}
+
+Instruksi Baru dari Guru:
+"${instruction}"
+
+Kembalikan JSON dengan format { "reply": "...", "patches": { ... } }.`;
+        break;
+      }
+
       default:
         throw new Error("Unknown generation type");
     }
@@ -3293,7 +3358,8 @@ Jahit ke seksi/konten yang sudah ada — JANGAN buat seksi baru di luar struktur
       'topik-materi': 4000,
       'kontekstualisasi-cp': 2000,
       'suggest-desain-pembelajaran': 2000,
-      'edit-section': 4000
+      'edit-section': 4000,
+      'chat-revise': 6000
     };
     const maxTokens = tokenLimitByType[type] || 8000;
 

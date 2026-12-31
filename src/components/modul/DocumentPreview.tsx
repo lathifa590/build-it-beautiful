@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import type { OutputFormat } from '@/types/export-format';
 import { formatRichText, parseMarkdownTable, renderInstruksiWithTable, formatMathAndHtml } from '@/lib/formatters';
 import { formatMathTextSimple } from '@/components/ui/MathRenderer';
@@ -10,6 +10,7 @@ import { StimulusImageGenerator } from '@/components/modul/StimulusImageGenerato
 import { isEnglishSubject, getQuestionRange, getStimulusInstruction } from '@/lib/soal-utils';
 import { EditableSection } from '@/components/modul/EditableSection';
 import { SectionEditor } from '@/components/modul/SectionEditor';
+import { RppChatRevisionPanel, RppChatFloatingTrigger, type RevisableSection } from '@/components/modul/RppChatRevisionPanel';
 import type {
   FormData,
   GeneratedSteps,
@@ -844,6 +845,7 @@ export const DocumentPreview = ({
   const [editingSectionLabel, setEditingSectionLabel] = useState('');
   const [editingSectionContent, setEditingSectionContent] = useState<unknown>(null);
   const [editingTab, setEditingTab] = useState('');
+  const [chatRevisionOpen, setChatRevisionOpen] = useState(false);
 
   const handleOpenEditor = useCallback((tab: string) => (sectionId: string, sectionLabel: string, currentContent: unknown) => {
     setEditingSectionId(sectionId);
@@ -861,6 +863,74 @@ export const DocumentPreview = ({
 
   // Defensive: ensure generatedSteps.pertemuan is always an array
   const safePertemuan = generatedSteps?.pertemuan || [];
+
+  // Build revisable sections list for AI Chat Revision based on active tab
+  const revisableSections = useMemo<RevisableSection[]>(() => {
+    const list: RevisableSection[] = [];
+    if (activeTab === 'modul') {
+      const tp = generatedSteps?.tujuan_pembelajaran || (safePertemuan[0] as any)?.tujuan_pembelajaran;
+      if (tp) {
+        const tpKey = generatedSteps?.tujuan_pembelajaran !== undefined ? 'tujuan_pembelajaran' : 'pertemuan.0.tujuan_pembelajaran';
+        list.push({ key: tpKey, label: 'Tujuan Pembelajaran', value: tp });
+      }
+      const pb = generatedSteps?.pemahaman_bermakna || (safePertemuan[0] as any)?.pemahaman_bermakna;
+      if (pb) {
+        const pbKey = generatedSteps?.pemahaman_bermakna !== undefined ? 'pemahaman_bermakna' : 'pertemuan.0.pemahaman_bermakna';
+        list.push({ key: pbKey, label: 'Pemahaman Bermakna', value: pb });
+      }
+      safePertemuan.forEach((p: any, idx: number) => {
+        const pPrefix = safePertemuan.length > 1 ? ` (P${idx + 1})` : '';
+        if (p?.pertanyaan_pemantik) list.push({ key: `pertemuan.${idx}.pertanyaan_pemantik`, label: `Pertanyaan Pemantik${pPrefix}`, value: p.pertanyaan_pemantik });
+        if (p?.tahap_awal) list.push({ key: `pertemuan.${idx}.tahap_awal`, label: `Kegiatan Pendahuluan${pPrefix}`, value: p.tahap_awal });
+        else if (p?.awal) list.push({ key: `pertemuan.${idx}.awal`, label: `Kegiatan Pendahuluan${pPrefix}`, value: p.awal });
+        if (p?.tahap_inti) list.push({ key: `pertemuan.${idx}.tahap_inti`, label: `Kegiatan Inti${pPrefix}`, value: p.tahap_inti });
+        else if (p?.inti) list.push({ key: `pertemuan.${idx}.inti`, label: `Kegiatan Inti${pPrefix}`, value: p.inti });
+        if (p?.tahap_penutup) list.push({ key: `pertemuan.${idx}.tahap_penutup`, label: `Kegiatan Penutup${pPrefix}`, value: p.tahap_penutup });
+        else if (p?.penutup) list.push({ key: `pertemuan.${idx}.penutup`, label: `Kegiatan Penutup${pPrefix}`, value: p.penutup });
+        if (p?.diferensiasi) list.push({ key: `pertemuan.${idx}.diferensiasi`, label: `Diferensiasi${pPrefix}`, value: p.diferensiasi });
+      });
+    } else if (activeTab === 'lkpd' && lkpdData) {
+      const l = lkpdData as any;
+      if (l.judul_lkpd) list.push({ key: 'judul_lkpd', label: 'Judul LKPD', value: l.judul_lkpd });
+      if (l.petunjuk_pengerjaan) list.push({ key: 'petunjuk_pengerjaan', label: 'Petunjuk Pengerjaan', value: l.petunjuk_pengerjaan });
+      if (l.aktivitas_utama) list.push({ key: 'aktivitas_utama', label: 'Aktivitas Utama LKPD', value: l.aktivitas_utama });
+      if (l.pertanyaan_refleksi) list.push({ key: 'pertanyaan_refleksi', label: 'Pertanyaan Refleksi', value: l.pertanyaan_refleksi });
+    } else if (activeTab === 'asesmen' && asesmenData) {
+      const a = asesmenData as any;
+      if (a.asesmen_awal?.items) list.push({ key: 'asesmen_awal.items', label: 'Asesmen Awal', value: a.asesmen_awal.items });
+      if (a.asesmen_proses?.rubrik) list.push({ key: 'asesmen_proses.rubrik', label: 'Rubrik Asesmen Proses', value: a.asesmen_proses.rubrik });
+      if (a.asesmen_proses?.penilaian_diri) list.push({ key: 'asesmen_proses.penilaian_diri', label: 'Penilaian Diri', value: a.asesmen_proses.penilaian_diri });
+      if (a.asesmen_proses?.penilaian_sejawat) list.push({ key: 'asesmen_proses.penilaian_sejawat', label: 'Penilaian Sejawat', value: a.asesmen_proses.penilaian_sejawat });
+      if (a.asesmen_akhir?.soal) list.push({ key: 'asesmen_akhir.soal', label: 'Soal Asesmen Akhir', value: a.asesmen_akhir.soal });
+    } else if (activeTab === 'materi' && materiData) {
+      const m = materiData as any;
+      if (m.judul_materi) list.push({ key: 'judul_materi', label: 'Judul Materi', value: m.judul_materi });
+      if (m.pendahuluan) list.push({ key: 'pendahuluan', label: 'Pendahuluan Materi', value: m.pendahuluan });
+      if (m.isi_materi) list.push({ key: 'isi_materi', label: 'Isi Materi / Sub-Bab', value: m.isi_materi });
+      if (m.rangkuman) list.push({ key: 'rangkuman', label: 'Rangkuman Materi', value: m.rangkuman });
+    } else if (activeTab === 'tindakLanjut' && tindakLanjutData) {
+      if (tindakLanjutData.remedial) list.push({ key: 'remedial', label: 'Remedial', value: tindakLanjutData.remedial });
+      if (tindakLanjutData.pengayaan) list.push({ key: 'pengayaan', label: 'Pengayaan', value: tindakLanjutData.pengayaan });
+    }
+    return list;
+  }, [activeTab, generatedSteps, safePertemuan, lkpdData, asesmenData, materiData, tindakLanjutData]);
+
+  const handleApplyChatPatch = useCallback((sectionKey: string, newValue: unknown) => {
+    if (!onUpdateSection) return;
+    if (activeTab === 'modul' && !v2Mode && sectionKey.startsWith('pertemuan.')) {
+      const parts = sectionKey.split('.');
+      const idx = parseInt(parts[1], 10);
+      const field = parts.slice(2).join('.');
+      if (!isNaN(idx) && field && safePertemuan[idx]) {
+        const updatedPertemuan = safePertemuan.map((item, i) =>
+          i === idx ? { ...(item as any), [field]: newValue } : item
+        );
+        onUpdateSection('modul', 'pertemuan', updatedPertemuan);
+        return;
+      }
+    }
+    onUpdateSection(activeTab, sectionKey, newValue);
+  }, [onUpdateSection, activeTab, v2Mode, safePertemuan]);
   const pemahaman_bermakna = generatedSteps?.pemahaman_bermakna || (safePertemuan[0] as any)?.pemahaman_bermakna || '';
   const isMultiPertemuan = safePertemuan.length > 1;
   const metode_pembelajaran_data = (generatedSteps as any)?.metode_pembelajaran || (safePertemuan[0] as any)?.metode_pembelajaran || formData?.metodePembelajaran;
@@ -3187,6 +3257,26 @@ export const DocumentPreview = ({
           onSave={handleSaveSection}
           formContext={formContext}
         />
+      )}
+
+      {/* AI Chat Revision Trigger & Drawer (hidden during export/print) */}
+      {!isExportMode && onUpdateSection && revisableSections.length > 0 && (
+        <>
+          <RppChatFloatingTrigger onClick={() => setChatRevisionOpen(true)} />
+          <RppChatRevisionPanel
+            open={chatRevisionOpen}
+            onOpenChange={setChatRevisionOpen}
+            activeTab={activeTab}
+            sections={revisableSections}
+            onApplyPatch={handleApplyChatPatch}
+            formContext={{
+              mataPelajaran: formContext?.mataPelajaran || formData?.mataPelajaran,
+              materi: formContext?.materi || formData?.materi,
+              kelas: formContext?.kelas || formData?.kelas,
+              fase: formData?.fase,
+            }}
+          />
+        </>
       )}
     </div>
   );
