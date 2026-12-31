@@ -11,6 +11,7 @@ import { isEnglishSubject, getQuestionRange, getStimulusInstruction } from '@/li
 import { EditableSection } from '@/components/modul/EditableSection';
 import { SectionEditor } from '@/components/modul/SectionEditor';
 import { RppChatRevisionPanel, RppChatFloatingTrigger, type RevisableSection } from '@/components/modul/RppChatRevisionPanel';
+import { LAYOUT_THEME_CSS } from '@/lib/export-dom';
 import type {
   FormData,
   GeneratedSteps,
@@ -945,8 +946,25 @@ export const DocumentPreview = ({
   const isMinimalis = outputFormat === 'minimalis';
   const isPerPertemuan = outputFormat === 'per-pertemuan';
   const isModular = outputFormat === 'modular';
-  const isTabel = outputFormat === 'tabel' || (!isRingkasan && !isPanduan && !isMinimalis && !isPerPertemuan && !isModular);
-  const isNarasi = !isTabel;
+  const isModernEditorial = outputFormat === 'modern-editorial';
+  const isFormalKm = outputFormat === 'formal-km';
+  const isDualMode = outputFormat === 'dual-mode';
+  const isNewThemeLayout = isModernEditorial || isFormalKm || isDualMode;
+  const isDualSiswa = isDualMode && ['lkpd', 'soal', 'materi'].includes(activeTab);
+  const isTabel = outputFormat === 'tabel' || (!isRingkasan && !isPanduan && !isMinimalis && !isPerPertemuan && !isModular && !isNewThemeLayout);
+  const isNarasi = !isTabel && !isNewThemeLayout;
+
+  const formattedKelasLabel = /^kelas\b/i.test(String(formData.kelas || '').trim())
+    ? formData.kelas
+    : `Kelas ${formData.kelas}`;
+  const activePertemuanNum = exportContext?.pertemuanKe ?? (safePertemuan[0] as any)?.nomorPertemuan ?? 1;
+  const rootThemeClass = isModernEditorial
+    ? 'fmt-modern-editorial'
+    : isFormalKm
+      ? 'fmt-formal-km'
+      : isDualMode
+        ? `fmt-dual-mode ${isDualSiswa ? 'dual-siswa' : 'dual-guru'}`
+        : '';
 
   // Filter item-item opsional agar poin kosong / "-" / "Tidak relevan" tidak dimunculkan di Preview & Export Word
   const filterItems = (items: Array<{ label: string; value?: string | null }>) =>
@@ -1039,17 +1057,18 @@ export const DocumentPreview = ({
   return (
     <div
       ref={contentRef}
-      className="document-preview bg-white mx-auto p-6 md:p-12 text-black"
+      className={`document-preview bg-white mx-auto p-6 md:p-12 text-black ${rootThemeClass}`}
       style={{ width: '100%', maxWidth: '210mm' }}
     >
+      {isNewThemeLayout && <style>{LAYOUT_THEME_CSS}</style>}
       {/* TAB CONTENT: MODUL */}
       <div data-section="modul" style={getSectionStyle('modul')}>
-        {/* Header: Letterhead OR Standard Title */}
+        {/* Header: Letterhead OR Theme-Specific Hero Banner */}
         {isLetterheadEnabled && letterheadUrl ? (
           <div
             style={{
               marginBottom: '20px',
-              borderBottom: '3px solid black',
+              borderBottom: isFormalKm ? '4px double #1B365D' : isModernEditorial ? '2.5px solid #0F766E' : '3px solid black',
               paddingBottom: '10px',
             }}
           >
@@ -1063,6 +1082,51 @@ export const DocumentPreview = ({
               }}
             />
           </div>
+        ) : isModernEditorial ? (
+          <div style={{ marginBottom: '20px', borderBottom: '2.5px solid #0F766E', paddingBottom: '12px', textAlign: 'left' }}>
+            <div style={{ fontSize: '9.5pt', fontWeight: 700, color: '#0F766E', marginBottom: '4px' }}>
+              Pertemuan {activePertemuanNum} &mdash; Modul Ajar
+            </div>
+            <h1 style={{ fontSize: '18pt', fontWeight: 800, margin: 0, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.01em' }}>
+              MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
+            </h1>
+            <p style={{ fontStyle: 'italic', color: '#475569', marginTop: '4px', marginBottom: 0, fontSize: '10.5pt' }}>
+              Materi: {formData.materi || formData.subMateri || '-'} &mdash; {formattedKelasLabel}
+            </p>
+          </div>
+        ) : isFormalKm ? (
+          <div style={{ marginBottom: '20px', borderBottom: '4px double #1B365D', paddingBottom: '12px' }}>
+            <div style={{ textAlign: 'right', fontSize: '9.5pt', fontWeight: 700, color: '#1B365D', marginBottom: '4px' }}>
+              Pertemuan {activePertemuanNum} &mdash; Modul
+            </div>
+            <h1 style={{ textAlign: 'center', fontSize: '16pt', fontWeight: 'bold', margin: 0, color: '#1B365D', textTransform: 'uppercase' }}>
+              MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
+            </h1>
+            <p style={{ textAlign: 'center', fontStyle: 'italic', color: '#334155', marginTop: '4px', marginBottom: 0 }}>
+              Materi: {formData.materi || formData.subMateri || '-'} &mdash; {formattedKelasLabel}
+            </p>
+          </div>
+        ) : isDualMode ? (
+          <table className="dm-banner-table" style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '18px', border: 'none' }}>
+            <tbody>
+              <tr>
+                <td style={{ border: 'none', borderLeft: '5px solid #166534', backgroundColor: '#F0FDF4', padding: '12px 14px', width: '80%', verticalAlign: 'middle' }}>
+                  <div style={{ fontSize: '9pt', fontWeight: 700, color: '#166534', marginBottom: '2px' }}>
+                    PANDUAN GURU &bull; Pertemuan {activePertemuanNum} &mdash; Modul
+                  </div>
+                  <h1 style={{ fontSize: '15pt', fontWeight: 800, margin: 0, color: '#0f172a', textTransform: 'uppercase' }}>
+                    MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
+                  </h1>
+                  <div style={{ fontStyle: 'italic', fontSize: '10pt', color: '#334155', marginTop: '3px' }}>
+                    Materi: {formData.materi || formData.subMateri || '-'} &mdash; {formattedKelasLabel}
+                  </div>
+                </td>
+                <td style={{ border: 'none', backgroundColor: '#1E293B', color: '#ffffff', textAlign: 'center', verticalAlign: 'middle', width: '20%', padding: '10px', fontWeight: 800, fontSize: '10pt', letterSpacing: '0.06em' }}>
+                  MODE<br />GURU
+                </td>
+              </tr>
+            </tbody>
+          </table>
         ) : (
           <div
             style={{
@@ -1076,7 +1140,7 @@ export const DocumentPreview = ({
               MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
             </h1>
             <p className="italic">
-              Materi: {formData.materi || formData.subMateri || '-'} &mdash; {/^kelas\b/i.test(String(formData.kelas || '').trim()) ? formData.kelas : `Kelas ${formData.kelas}`}
+              Materi: {formData.materi || formData.subMateri || '-'} &mdash; {formattedKelasLabel}
             </p>
           </div>
         )}
@@ -1108,18 +1172,50 @@ export const DocumentPreview = ({
 
 {/* Identifikasi Display Logic */}
         {!isPanduan && isRingkasan && (
-          <div style={{ marginBottom: '20px', fontSize: '10pt' }}>
-            <h3 style={{ fontSize: '11pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>I. IDENTIFIKASI</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', marginBottom: '8px' }}>
-              <span style={{ marginRight: '12px' }}><strong>Penyusun:</strong> {formData.namaPenyusun}</span>
-              <span style={{ marginRight: '12px' }}><strong>Sekolah:</strong> {formData.sekolah}</span>
-              <span style={{ marginRight: '12px' }}><strong>Mapel:</strong> {formData.mataPelajaran}</span>
-              <span style={{ marginRight: '12px' }}><strong>Kelas/Fase:</strong> {formData.kelas} / {formData.fase}</span>
-              <span style={{ marginRight: '12px' }}><strong>Materi:</strong> {formData.materi} {formData.subMateri && `- ${formData.subMateri}`}</span>
-              <span><strong>Pertemuan:</strong> {formData.pertemuan.length} ({getTotalDurasi(formData)} Menit)</span>
-            </div>
-            <div style={{ fontStyle: 'italic', color: '#4b5563', marginTop: '8px', padding: '8px', backgroundColor: '#f8fafc', borderRadius: '4px' }}>
-              <strong>Profil Siswa:</strong> Memiliki pengetahuan awal {formData.aspekPengetahuanAwal?.toLowerCase() || '-'}, dengan minat pada {formData.aspekMinat?.toLowerCase() || '-'}, dan latar belakang {formData.aspekLatarBelakang?.toLowerCase() || '-'}. Kebutuhan belajar: {formData.aspekKebutuhanBelajar?.toLowerCase() || '-'}.
+          <div style={{ marginBottom: '16px', fontSize: '10pt', lineHeight: 1.5 }}>
+            <h3 style={{ fontSize: '11pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '8px' }}>
+              I. IDENTITAS MODUL
+            </h3>
+            <table className="borderless-layout" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginBottom: '12px', tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '32%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '32%' }} />
+              </colgroup>
+              <tbody>
+                <tr style={{ border: 'none' }}>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Penyusun</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.namaPenyusun || '-'}</td>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Kelas / Fase</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.kelas || '-'} / {formData.fase || '-'}</td>
+                </tr>
+                <tr style={{ border: 'none' }}>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Sekolah</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.sekolah || '-'}</td>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Semester</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.semester || '-'}</td>
+                </tr>
+                <tr style={{ border: 'none' }}>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Mata Pelajaran</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.mataPelajaran || '-'}</td>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Alokasi Waktu</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.pertemuan.length} Pertemuan ({getTotalDurasi(formData)} Menit)</td>
+                </tr>
+                <tr style={{ border: 'none' }}>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Materi Pokok</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.materi || '-'}{formData.subMateri ? ` — ${formData.subMateri}` : ''}</td>
+                  <td style={{ border: 'none', padding: '2px 4px', fontWeight: 700 }}>Model Belajar</td>
+                  <td style={{ border: 'none', padding: '2px 4px' }}>: {formData.modelPembelajaran || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 style={{ fontSize: '11pt', fontWeight: 'bold', borderBottom: '1.5px solid black', paddingBottom: '4px', marginBottom: '6px' }}>
+              II. TUJUAN PEMBELAJARAN
+            </h3>
+            <div style={{ paddingLeft: '6px', marginBottom: '12px', textAlign: 'justify' }}>
+              {formatRichText(formData.tujuanPembelajaran || generatedSteps?.tujuan_pembelajaran || '-') || '-'}
             </div>
           </div>
         )}
@@ -1291,6 +1387,191 @@ export const DocumentPreview = ({
             )}
           </div>
         )}
+
+        {isNewThemeLayout && (() => {
+          const idRows = [
+            { lLabel: 'Nama Penyusun', lVal: formData.namaPenyusun || '-', rLabel: 'Kelas / Fase', rVal: `${formData.kelas || '-'} / ${formData.fase || '-'}` },
+            { lLabel: 'Sekolah', lVal: formData.sekolah || '-', rLabel: 'Semester', rVal: formData.semester || '-' },
+            { lLabel: 'Mata Pelajaran', lVal: formData.mataPelajaran || '-', rLabel: 'Jumlah Pertemuan', rVal: `${formData.pertemuan.length} (${getTotalDurasi(formData)} Menit)` },
+            { lLabel: 'Materi', lVal: `${formData.materi || '-'}${formData.subMateri ? ` — ${formData.subMateri}` : ''}`, rLabel: '', rVal: '' },
+          ];
+
+          const dplContent = formData.dimensiProfilLulusan && formData.dimensiProfilLulusan.length > 0 ? (
+            <ul style={{ margin: '0', paddingLeft: '18px' }}>
+              {formData.dimensiProfilLulusan.map((kode, idx) => {
+                const dpl = DPL_OPTIONS.find(d => d.kode === kode);
+                const desc = formData.dimensiProfilLulusanDeskripsi?.[kode];
+                return (
+                  <li key={idx} style={{ marginBottom: desc ? '4px' : '0' }}>
+                    <strong>{kode}: {dpl?.nama || kode}</strong>
+                    {desc && <span> &mdash; {desc}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <span>{formData.profilLulusan && formData.profilLulusan.length > 0 ? formData.profilLulusan.join(', ') : '-'}</span>
+          );
+
+          const desainRows: Array<{ label: string; node: React.ReactNode }> = [
+            { label: 'Capaian Pembelajaran', node: formatRichText(formData.capaianPembelajaran) || '-' },
+            {
+              label: 'Tujuan Pembelajaran',
+              node: (
+                <EditableSection
+                  sectionId="tujuan_pembelajaran"
+                  sectionLabel="Tujuan Pembelajaran"
+                  currentContent={formData.tujuanPembelajaran}
+                  onEdit={handleOpenEditor('modul')}
+                >
+                  {formatRichText(formData.tujuanPembelajaran) || '-'}
+                </EditableSection>
+              ),
+            },
+            {
+              label: 'Pemahaman Bermakna',
+              node: (
+                <EditableSection
+                  sectionId="pemahaman_bermakna"
+                  sectionLabel="Pemahaman Bermakna"
+                  currentContent={pemahaman_bermakna}
+                  onEdit={handleOpenEditor('modul')}
+                >
+                  {formatRichText(pemahaman_bermakna) || '-'}
+                </EditableSection>
+              ),
+            },
+            { label: 'Model Pembelajaran', node: formData.modelPembelajaran || '-' },
+            {
+              label: 'Metode Pembelajaran',
+              node: metode_pembelajaran_data && metode_pembelajaran_data.length > 0
+                ? (Array.isArray(metode_pembelajaran_data) ? metode_pembelajaran_data.join(', ') : metode_pembelajaran_data)
+                : '-',
+            },
+          ];
+
+          const renderThemeSection = (title: string, rows: Array<{ label: string; node: React.ReactNode }>) => {
+            if (rows.length === 0) return null;
+            if (isFormalKm) {
+              return (
+                <table className="fk-table" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '72%' }} />
+                  </colgroup>
+                  <thead>
+                    <tr><th colSpan={2} className="fk-head">{title}</th></tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.label}>
+                        <td className="fk-label">{r.label}</td>
+                        <td className="fk-val">{r.node}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              );
+            }
+            const headClass = isModernEditorial ? 'ed-sec-head' : 'dm-sec-head';
+            const tblClass = isModernEditorial ? 'ed-kv-table' : 'dm-kv-table';
+            const lblClass = isModernEditorial ? 'ed-label' : 'dm-label';
+            return (
+              <div style={{ marginBottom: '12px' }}>
+                <div className={headClass}>{title}</div>
+                <table className={tblClass} style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '72%' }} />
+                  </colgroup>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.label}>
+                        <td className={lblClass}>{r.label}</td>
+                        <td>{r.node}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          };
+
+          return (
+            <div style={{ marginBottom: '18px' }}>
+              {/* I. IDENTIFIKASI DASAR — 4-Column Balanced Grid */}
+              {isFormalKm ? (
+                <table className="fk-table" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '20%' }} />
+                    <col style={{ width: '30%' }} />
+                    <col style={{ width: '20%' }} />
+                    <col style={{ width: '30%' }} />
+                  </colgroup>
+                  <thead>
+                    <tr><th colSpan={4} className="fk-head">I. IDENTIFIKASI DASAR</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td colSpan={4} className="fk-subhead">Identitas Umum</td></tr>
+                    {idRows.map((row) => (
+                      <tr key={row.lLabel}>
+                        <td className="fk-label">{row.lLabel}</td>
+                        <td className="fk-val">: {row.lVal}</td>
+                        <td className="fk-label">{row.rLabel}</td>
+                        <td className="fk-val">{row.rLabel ? `: ${row.rVal}` : ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div style={{ marginBottom: '14px' }}>
+                  <div className={isModernEditorial ? 'ed-sec-head' : 'dm-sec-head'}>I. IDENTIFIKASI DASAR</div>
+                  <table className={isModernEditorial ? 'ed-id-card' : 'dm-id-table'} style={{ tableLayout: 'fixed' }}>
+                    <colgroup>
+                      <col style={{ width: '20%' }} />
+                      <col style={{ width: '30%' }} />
+                      <col style={{ width: '20%' }} />
+                      <col style={{ width: '30%' }} />
+                    </colgroup>
+                    <thead>
+                      <tr><th colSpan={4}>Identitas Umum</th></tr>
+                    </thead>
+                    <tbody>
+                      {idRows.map((row) => (
+                        <tr key={row.lLabel}>
+                          <td style={{ fontWeight: 700 }}>{row.lLabel}</td>
+                          <td>: {row.lVal}</td>
+                          <td style={{ fontWeight: 700 }}>{row.rLabel}</td>
+                          <td>{row.rLabel ? `: ${row.rVal}` : ''}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {renderThemeSection('II. IDENTIFIKASI MURID', identifikasiMuridItems.map((i) => ({ label: i.label, node: i.value })))}
+              {renderThemeSection('III. JENIS PENGETAHUAN MATERI', jenisPengetahuanItems.map((i) => ({ label: i.label, node: i.value })))}
+              {renderThemeSection('IV. INTEGRASI NILAI & KARAKTER', [{ label: 'Nilai Karakter', node: formData.nilaiKarakter && formData.nilaiKarakter.length > 0 ? formData.nilaiKarakter.join(', ') : '-' }])}
+              {renderThemeSection('V. DIMENSI PROFIL LULUSAN', [{ label: 'DPL yang Dikembangkan', node: dplContent }])}
+              {formData.kurikulum === 'kbc' && renderThemeSection('V-B. TOPIK PANCA CINTA (KBC)', [
+                {
+                  label: 'Elemen Cinta',
+                  node: (formData as any).topikPancaCinta?.length > 0 ? (formData as any).topikPancaCinta.join(', ') : '-',
+                },
+                {
+                  label: 'Materi Integrasi KBC',
+                  node: (formData as any).materiIntegrasiKBC ? formatRichText((formData as any).materiIntegrasiKBC) : '-',
+                },
+              ])}
+              {renderThemeSection('VI. DESAIN PEMBELAJARAN', desainRows)}
+              {renderThemeSection('VII. LINTAS DISIPLIN ILMU', lintasDisiplinItems.map((i) => ({ label: i.label, node: i.value })))}
+              {renderThemeSection('VIII. KEMITRAAN PEMBELAJARAN', kemitraanItems.map((i) => ({ label: i.label, node: i.value })))}
+              {renderThemeSection('IX. LINGKUNGAN PEMBELAJARAN', lingkunganItems.map((i) => ({ label: i.label, node: i.value })))}
+              {renderThemeSection('X. PEMANFAATAN DIGITAL', pemanfaatanDigitalItems.map((i) => ({ label: i.label, node: i.value })))}
+            </div>
+          );
+        })()}
 
         {!isPanduan && isTabel && (
           <table
@@ -1521,7 +1802,7 @@ export const DocumentPreview = ({
         )}
 
 {/* Desain Pembelajaran Table */}
-        {!isPanduan && !isRingkasan && (
+        {!isPanduan && !isRingkasan && !isNewThemeLayout && (
           isNarasi ? (
           <div style={{ marginBottom: '20px' }}>
             <h3 style={{ fontSize: '12pt', fontWeight: 'bold', borderBottom: '1px solid black', paddingBottom: '4px', marginBottom: '8px' }}>VI. DESAIN PEMBELAJARAN</h3>
@@ -1851,28 +2132,65 @@ export const DocumentPreview = ({
                   </colgroup>
                   <thead>
                     <tr style={{ backgroundColor: '#e2e8f0' }}>
-                      <th colSpan={3} style={{ border: '1px solid black', padding: '8px', textAlign: 'left', fontWeight: 'bold' }}>
-                        XI. PENGALAMAN BELAJAR (LANGKAH PEMBELAJARAN)
+                      <th colSpan={3} style={{ border: '1px solid black', padding: '7px 8px', textAlign: 'left', fontWeight: 'bold', fontSize: '10.5pt' }}>
+                        III. RINGKASAN KEGIATAN PEMBELAJARAN
                       </th>
                     </tr>
-                    <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'center' }}>
+                    <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'center', fontSize: '9.5pt' }}>
                       <th style={{ border: '1px solid black', padding: '6px' }}>PERTEMUAN</th>
-                      <th style={{ border: '1px solid black', padding: '6px' }}>FOKUS / MATERI UTAMA</th>
+                      <th style={{ border: '1px solid black', padding: '6px' }}>RINGKASAN LANGKAH (PENDAHULUAN, INTI, PENUTUP)</th>
                       <th style={{ border: '1px solid black', padding: '6px' }}>DURASI</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {safePertemuan.map((pertemuan, index) => (
-                      <tr key={`ringkasan-${index}`}>
-                        <td style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontWeight: 'bold' }}>{pertemuan.nomorPertemuan}</td>
-                        <td style={{ border: '1px solid black', padding: '8px' }}>
-                          {isDetailedFormat(pertemuan) 
-                            ? ((pertemuan as any).tahap_inti?.judul || (pertemuan as any).pemahaman_bermakna || 'Materi Utama')
-                            : 'Materi Utama'}
-                        </td>
-                        <td style={{ border: '1px solid black', padding: '8px', textAlign: 'center' }}>{pertemuan.durasi} Menit</td>
-                      </tr>
-                    ))}
+                    {safePertemuan.map((pertemuan, index) => {
+                      const pAny = pertemuan as any;
+                      const extractSintaks = (tahap: any): string[] => {
+                        if (!tahap) return [];
+                        if (Array.isArray(tahap.fase_pembelajaran)) {
+                          return tahap.fase_pembelajaran.flatMap((f: any) =>
+                            (f.sintaks || []).map((s: any) => s.sintaks).filter(Boolean)
+                          );
+                        }
+                        if (Array.isArray(tahap.kegiatan)) {
+                          return tahap.kegiatan.map((k: any) => k.sintaks || k.kegiatan).filter(Boolean);
+                        }
+                        return [];
+                      };
+                      const awalList = extractSintaks(pAny.tahap_awal);
+                      const intiList = extractSintaks(pAny.tahap_inti);
+                      const penutupList = extractSintaks(pAny.tahap_penutup);
+
+                      return (
+                        <tr key={`ringkasan-${index}`}>
+                          <td style={{ border: '1px solid black', padding: '8px', textAlign: 'center', fontWeight: 'bold', verticalAlign: 'top' }}>
+                            P{pertemuan.nomorPertemuan || index + 1}
+                          </td>
+                          <td style={{ border: '1px solid black', padding: '8px', fontSize: '9.5pt', lineHeight: 1.45, verticalAlign: 'top' }}>
+                            <div style={{ marginBottom: '4px' }}>
+                              <strong>Pendahuluan{pAny.tahap_awal?.durasi ? ` (${pAny.tahap_awal.durasi})` : ''}:</strong>{' '}
+                              {awalList.length > 0 ? awalList.join('; ') : 'Orientasi, apersepsi, dan penyampaian tujuan pembelajaran.'}
+                            </div>
+                            <div style={{ marginBottom: '4px' }}>
+                              <strong>Inti{pAny.tahap_inti?.durasi ? ` (${pAny.tahap_inti.durasi})` : ''}:</strong>{' '}
+                              {intiList.length > 0 ? intiList.join(' → ') : (pAny.pemahaman_bermakna || formData.materi || 'Eksplorasi, diskusi, dan penerapan materi utama.')}
+                            </div>
+                            <div>
+                              <strong>Penutup{pAny.tahap_penutup?.durasi ? ` (${pAny.tahap_penutup.durasi})` : ''}:</strong>{' '}
+                              {penutupList.length > 0 ? penutupList.join('; ') : 'Refleksi, kesimpulan bersama, dan tindak lanjut.'}
+                            </div>
+                          </td>
+                          <td style={{ border: '1px solid black', padding: '8px', textAlign: 'center', verticalAlign: 'top', fontWeight: 600 }}>
+                            {pertemuan.durasi} Menit
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr>
+                      <td colSpan={3} style={{ border: '1px solid black', padding: '8px', fontSize: '9.5pt', backgroundColor: '#f8fafc' }}>
+                        <strong>IV. ASESMEN:</strong> Diagnostik/Awal (pertanyaan pemantik &amp; kesiapan belajar), Formatif/Proses (observasi diskusi &amp; LKPD), serta Sumatif/Akhir (evaluasi pemahaman materi {formData.materi || 'utama'}).
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
               ) : (
@@ -1983,10 +2301,10 @@ export const DocumentPreview = ({
 
         {/* Signature with NIP — hanya tampil jika modul lengkap */}
         {isModulComplete && (
-          <table style={{ width: '100%', border: 'none', marginTop: '50px' }}>
+          <table className="borderless-layout sig-block" style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginTop: '40px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
             <tbody>
-              <tr>
-              <td style={{ width: '50%', textAlign: 'center', verticalAlign: 'top' }}>
+              <tr style={{ border: 'none' }}>
+              <td style={{ width: '50%', textAlign: 'center', verticalAlign: 'top', border: 'none', padding: '4px' }}>
                 Mengetahui,
                 <br />
                 Kepala Sekolah
@@ -2000,7 +2318,7 @@ export const DocumentPreview = ({
                   NIP. {formData.nipKepalaSekolah || '..............................'}
                 </span>
               </td>
-              <td style={{ width: '50%', textAlign: 'center', verticalAlign: 'top' }}>
+              <td style={{ width: '50%', textAlign: 'center', verticalAlign: 'top', border: 'none', padding: '4px' }}>
                 Guru Mata Pelajaran
                 <br />
                 <br />
@@ -2025,13 +2343,49 @@ export const DocumentPreview = ({
           {/* Page Break - using div for compatibility */}
           <div style={{ pageBreakBefore: 'always' }} />
           
-          {/* Header - Plain heading */}
-          <h2 style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt', marginBottom: '4px' }}>
-            {isEnglishSubject(formData.mataPelajaran) ? 'STUDENT WORKSHEET (LKPD)' : 'LEMBAR KERJA PESERTA DIDIK'}
-          </h2>
-          <p style={{ textAlign: 'center', fontSize: '10pt', marginBottom: '24px' }}>
-            {isEnglishSubject(formData.mataPelajaran) ? 'Model: Deep Learning 2026' : 'Model: Deep Learning 2026'}
-          </p>
+          {/* Header - Dual-Mode Lembar Siswa Banner OR Plain heading */}
+          {isDualMode ? (
+            <>
+              <table className="dm-banner-table" style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px', border: 'none' }}>
+                <tbody>
+                  <tr>
+                    <td style={{ border: 'none', borderLeft: '5px solid #0369A1', backgroundColor: '#F0F9FF', padding: '12px 14px', width: '78%', verticalAlign: 'middle' }}>
+                      <div style={{ fontSize: '9pt', fontWeight: 700, color: '#0369A1', marginBottom: '2px' }}>
+                        {formData.mataPelajaran} &bull; {formattedKelasLabel}
+                      </div>
+                      <h2 style={{ fontSize: '14pt', fontWeight: 800, margin: 0, color: '#0f172a', textTransform: 'uppercase' }}>
+                        {isEnglishSubject(formData.mataPelajaran) ? 'STUDENT WORKSHEET (LKPD)' : 'LEMBAR KERJA PESERTA DIDIK (LKPD)'}
+                      </h2>
+                      <div style={{ fontSize: '9.5pt', color: '#334155', marginTop: '2px' }}>
+                        Materi: {formData.materi || formData.subMateri || '-'}
+                      </div>
+                    </td>
+                    <td style={{ border: 'none', backgroundColor: '#0369A1', color: '#ffffff', textAlign: 'center', verticalAlign: 'middle', width: '22%', padding: '10px', fontWeight: 800, fontSize: '9.5pt', letterSpacing: '0.06em' }}>
+                      LEMBAR<br />SISWA
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <table className="dm-student-strip">
+                <tbody>
+                  <tr>
+                    <td style={{ width: '44%' }}>Nama: ................................................</td>
+                    <td style={{ width: '30%' }}>Kelas / No.: .......................</td>
+                    <td style={{ width: '26%' }}>Tanggal: .................</td>
+                  </tr>
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <>
+              <h2 style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt', marginBottom: '4px' }}>
+                {isEnglishSubject(formData.mataPelajaran) ? 'STUDENT WORKSHEET (LKPD)' : 'LEMBAR KERJA PESERTA DIDIK'}
+              </h2>
+              <p style={{ textAlign: 'center', fontSize: '10pt', marginBottom: '24px' }}>
+                {isEnglishSubject(formData.mataPelajaran) ? 'Model: Deep Learning 2026' : 'Model: Deep Learning 2026'}
+              </p>
+            </>
+          )}
           
           {/* All activities as natural flow */}
           {lkpdData.aktivitas_utama &&
@@ -2086,25 +2440,37 @@ export const DocumentPreview = ({
                   act.pertanyaan_kunci.map((q, j) => (
                     <div key={j} style={{ marginBottom: '16px' }}>
                       <p style={{ fontWeight: 'bold', marginBottom: '8px' }}>{mathFormatter(q)}</p>
-                      {/* Answer space - table format for Word compatibility */}
-                      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '8px' }}>
-                        <tbody>
-                          <tr>
-                            <td style={{ 
-                              border: '1px solid #9ca3af', 
-                              height: '80px', 
-                              padding: '8px',
-                              verticalAlign: 'top',
-                              backgroundColor: '#fafafa'
-                            }}>
-                              <span style={{ color: '#9ca3af', fontSize: '9pt' }}>
-                                {isEnglishSubject(formData.mataPelajaran) ? 'Answer:' : 'Jawaban:'}
-                              </span>
-                              <br/><br/><br/><br/>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+                      {/* Answer space - dotted lines for Dual-Mode Siswa, table box otherwise */}
+                      {isDualMode ? (
+                        <div className="dm-answer-box">
+                          <span style={{ color: '#64748b', fontSize: '9pt', fontWeight: 600 }}>
+                            {isEnglishSubject(formData.mataPelajaran) ? 'Answer:' : 'Jawaban:'}
+                          </span>
+                          <div className="dm-dotted-line" />
+                          <div className="dm-dotted-line" />
+                          <div className="dm-dotted-line" />
+                          <div className="dm-dotted-line" />
+                        </div>
+                      ) : (
+                        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '8px' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ 
+                                border: '1px solid #9ca3af', 
+                                height: '80px', 
+                                padding: '8px',
+                                verticalAlign: 'top',
+                                backgroundColor: '#fafafa'
+                              }}>
+                                <span style={{ color: '#9ca3af', fontSize: '9pt' }}>
+                                  {isEnglishSubject(formData.mataPelajaran) ? 'Answer:' : 'Jawaban:'}
+                                </span>
+                                <br/><br/><br/><br/>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -2548,7 +2914,41 @@ export const DocumentPreview = ({
 
           {/* ============ LEMBAR SOAL ============ */}
           <div data-subsection="soal-siswa">
-            <h2 style={sectionTitleStyle}>LEMBAR SOAL</h2>
+            {isDualMode ? (
+              <>
+                <table className="dm-banner-table" style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px', border: 'none' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ border: 'none', borderLeft: '5px solid #0369A1', backgroundColor: '#F0F9FF', padding: '12px 14px', width: '78%', verticalAlign: 'middle' }}>
+                        <div style={{ fontSize: '9pt', fontWeight: 700, color: '#0369A1', marginBottom: '2px' }}>
+                          {formData.mataPelajaran} &bull; {formattedKelasLabel}
+                        </div>
+                        <h2 style={{ fontSize: '14pt', fontWeight: 800, margin: 0, color: '#0f172a', textTransform: 'uppercase' }}>
+                          LEMBAR SOAL EVALUASI
+                        </h2>
+                        <div style={{ fontSize: '9.5pt', color: '#334155', marginTop: '2px' }}>
+                          Materi: {formData.materi || formData.subMateri || '-'}
+                        </div>
+                      </td>
+                      <td style={{ border: 'none', backgroundColor: '#0369A1', color: '#ffffff', textAlign: 'center', verticalAlign: 'middle', width: '22%', padding: '10px', fontWeight: 800, fontSize: '9.5pt', letterSpacing: '0.06em' }}>
+                        LEMBAR<br />SISWA
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <table className="dm-student-strip">
+                  <tbody>
+                    <tr>
+                      <td style={{ width: '44%' }}>Nama: ................................................</td>
+                      <td style={{ width: '30%' }}>Kelas / No.: .......................</td>
+                      <td style={{ width: '26%' }}>Tanggal: .................</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </>
+            ) : (
+              <h2 style={sectionTitleStyle}>LEMBAR SOAL</h2>
+            )}
 
             {soalList.map((s: SoalItem, i: number) => {
               const group = classifySoal(s);
