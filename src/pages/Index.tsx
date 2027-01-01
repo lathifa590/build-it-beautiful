@@ -3583,6 +3583,9 @@ img{max-width:100%}
                 onOpenChange={setShowPromptExport}
                 formData={formData}
                 soalConfig={soalConfig}
+                outputFormat={outputFormat}
+                onOutputFormatChange={handleOutputFormatChange}
+                initialType={v2ActiveJenis}
               />
 
               {/* Trial CTA Dialog */}

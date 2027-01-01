@@ -1,94 +1,121 @@
-import { describe, it, expect } from 'vitest';
-import { buildHumanPrompt, type AiMode, type PromptType } from './prompt-builder';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_FORM_DATA } from './constants';
 import type { FormData } from '@/types/modul';
+import { OUTPUT_FORMAT_LABELS, type OutputFormat } from '@/types/export-format';
+import {
+  buildHumanPrompt,
+  type AiMode,
+  type PromptFileFormat,
+} from './prompt-builder';
 
-const mockFormData: FormData = {
-  namaPenyusun: 'Budi Santoso, S.Pd',
-  nipPenyusun: '198501012010011001',
-  sekolah: 'SD Negeri 1 Maju',
-  mataPelajaran: 'Pendidikan Pancasila',
-  materi: 'Aturan di Lingkungan Sekolah',
-  subMateri: 'Kesepakatan Kelas',
-  kelas: '1 SD',
-  fase: 'A',
-  semester: '1 (Ganjil)',
-  alokasiWaktu: '2 JP (70 Menit)',
-  modelPembelajaran: 'Project Based Learning (PjBL)',
-  tujuanPembelajaran: 'Peserta didik dapat mengidentifikasi aturan di sekolah.',
-  capaianPembelajaran: 'Memahami aturan dan norma dalam kehidupan sehari-hari.',
-  aspekPengetahuanAwal: 'Mengenal kebiasaan tertib',
-  aspekMinat: 'Suka menggambar dan bercerita',
-  aspekLatarBelakang: 'Beragam suku bangsa',
-  aspekKebutuhanBelajar: 'Visual dan kinestetik',
-  nilaiKarakter: ['Bernalar Kritis', 'Kreatif', 'Gotong Royong'],
-  dimensiProfilLulusan: ['DPL 2', 'DPL 3'],
-  kaitanKehidupan: 'Menjaga kenyamanan belajar di kelas',
-  pertemuan: [
-    { nomorPertemuan: 1, durasi: '70' },
-  ],
-  kurikulum: 'merdeka',
-};
+function makeForm(overrides?: Partial<FormData>): FormData {
+  return {
+    ...DEFAULT_FORM_DATA,
+    namaPenyusun: 'Husnul',
+    sekolah: 'SMA Negeri 3 Jogja',
+    kepalaSekolah: 'Ahmad Shobiri',
+    mataPelajaran: 'Bahasa Inggris',
+    materi: 'Procedure text',
+    kelas: 'Kelas X',
+    fase: 'E',
+    semester: '1 (Ganjil)',
+    modelPembelajaran: 'Project Based Learning (PjBL)',
+    tujuanPembelajaran: 'TP1: Mengidentifikasi struktur teks prosedur.',
+    pertemuan: [
+      { id: 'p1', nomorPertemuan: 1, durasi: '90 menit' },
+      { id: 'p2', nomorPertemuan: 2, durasi: '45 menit' },
+    ],
+    ...overrides,
+  };
+}
 
-describe('prompt-builder — penghapusan teks SEKSI dan optimasi heading docx', () => {
-  const aiModes: AiMode[] = ['claude', 'chatgpt', 'gemini', 'universal'];
+describe('prompt-builder (Export Prompt AI dengan 9 Tampilan & DOCX/PDF)', () => {
+  const allFormats = Object.keys(OUTPUT_FORMAT_LABELS) as OutputFormat[];
+  const aiModes: AiMode[] = ['universal', 'claude', 'chatgpt', 'gemini'];
 
-  it.each(aiModes)(
-    'tidak boleh memunculkan judul heading berawalan "SEKSI" pada mode %s untuk modul ajar',
-    (mode) => {
-      const prompt = buildHumanPrompt('modul', mockFormData, undefined, mode);
-
-      // Pastikan tidak ada judul bagian seperti "SEKSI I", "SEKSI II", "SEKSI HEADER", dll
-      expect(prompt).not.toMatch(/SEKSI\s+[IVXLCDM]+/i);
-      expect(prompt).not.toMatch(/SEKSI\s+HEADER/i);
-      expect(prompt).not.toMatch(/urutan\s+seksi/i);
-      expect(prompt).not.toMatch(/(?:^|\n)\s*SEKSI\s+/i);
-
-      // Pastikan heading angka Romawi bersih ada di dalam prompt
-      expect(prompt).toContain('I. IDENTITAS DOKUMEN');
-      expect(prompt).toContain('II. IDENTIFIKASI MURID');
-      expect(prompt).toContain('III. JENIS PENGETAHUAN MATERI');
-      expect(prompt).toContain('IV. INTEGRASI NILAI & KARAKTER');
-      expect(prompt).toContain('V. DIMENSI PROFIL LULUSAN');
-      expect(prompt).toContain('VI. DESAIN PEMBELAJARAN');
-      expect(prompt).toContain('VII. LINTAS DISIPLIN ILMU');
-      expect(prompt).toContain('VIII. KEMITRAAN PEMBELAJARAN');
-      expect(prompt).toContain('IX. LINGKUNGAN PEMBELAJARAN');
-      expect(prompt).toContain('X. PEMANFAATAN TEKNOLOGI DIGITAL');
-      expect(prompt).toContain('XI. LANGKAH-LANGKAH PEMBELAJARAN');
-      expect(prompt).toContain('XII. PENILAIAN');
-      expect(prompt).toContain('LEMBAR PENGESAHAN');
-
-      // Pastikan ada aturan larangan eksplisit penulisan kata "SEKSI"
-      expect(prompt).toMatch(/DILARANG.*SEKSI/i);
+  it('menyertakan nama tampilan dokumen untuk semua 9 layout pada semua mode AI', () => {
+    const form = makeForm();
+    for (const fmt of allFormats) {
+      for (const mode of aiModes) {
+        const prompt = buildHumanPrompt('modul', form, undefined, mode, fmt, 'docx');
+        expect(prompt).toContain(OUTPUT_FORMAT_LABELS[fmt]);
+        expect(prompt).toContain('Bahasa Inggris');
+        expect(prompt).toContain('Procedure text');
+      }
     }
-  );
-
-  it('menyertakan V-B. TOPIK PANCA CINTA (KBC) jika kurikulum adalah kbc', () => {
-    const kbcFormData: FormData = {
-      ...mockFormData,
-      kurikulum: 'kbc',
-    };
-    const prompt = buildHumanPrompt('modul', kbcFormData, undefined, 'gemini');
-
-    expect(prompt).toContain('V-B. TOPIK PANCA CINTA (KBC)');
-    expect(prompt).toContain('Kurikulum Berbasis Cinta (KBC)');
-    expect(prompt).not.toMatch(/SEKSI\s+[IVXLCDM]+/i);
-    expect(prompt).not.toMatch(/(?:^|\n)\s*SEKSI\s+/i);
   });
 
-  it('memuat larangan kata SEKSI pada tipe konten non-modul (LKPD, Asesmen, Bank Soal, dll)', () => {
-    const nonModulTypes: PromptType[] = ['lkpd', 'asesmen', 'materi', 'soal', 'refleksi'];
-    for (const type of nonModulTypes) {
-      const promptGemini = buildHumanPrompt(type, mockFormData, undefined, 'gemini');
-      expect(promptGemini).toMatch(/DILARANG.*SEKSI/i);
-      expect(promptGemini).not.toMatch(/SEKSI\s+[IVXLCDM]+/i);
-      expect(promptGemini).not.toMatch(/(?:^|\n)\s*SEKSI\s+/i);
+  it('menghasilkan perintah eksplisit .docx, .pdf, dan keduanya untuk Claude, ChatGPT, dan Gemini', () => {
+    const form = makeForm();
+    const cases: Array<{ ff: PromptFileFormat; expected: string[] }> = [
+      { ff: 'docx', expected: ['FILE MICROSOFT WORD (.docx)', '.docx'] },
+      { ff: 'pdf', expected: ['FILE PDF (.pdf)', '.pdf'] },
+      { ff: 'both', expected: ['DUA FILE SIAP UNDUH SEKALIGUS', '.docx', '.pdf'] },
+    ];
 
-      const promptClaude = buildHumanPrompt(type, mockFormData, undefined, 'claude');
-      expect(promptClaude).toMatch(/DILARANG.*SEKSI/i);
-
-      const promptChatGPT = buildHumanPrompt(type, mockFormData, undefined, 'chatgpt');
-      expect(promptChatGPT).toMatch(/DILARANG.*SEKSI/i);
+    for (const mode of ['claude', 'chatgpt', 'gemini'] as AiMode[]) {
+      for (const c of cases) {
+        const prompt = buildHumanPrompt('modul', form, undefined, mode, 'formal-km', c.ff);
+        for (const token of c.expected) {
+          expect(prompt).toContain(token);
+        }
+        // Tidak lagi menyisipkan boilerplate kode python-docx panjang
+        expect(prompt).not.toContain('from docx import Document');
+      }
     }
+  });
+
+  it('layout Ringkasan 1 Halaman memakai struktur 1 halaman A4 padat (Navy & Deep Teal)', () => {
+    const prompt = buildHumanPrompt('modul', makeForm(), undefined, 'gemini', 'ringkasan', 'pdf');
+    expect(prompt).toContain('RINGKASAN 1 HALAMAN A4');
+    expect(prompt).toContain('17% | 70% | 13%');
+    expect(prompt).toContain('#1B365D');
+    expect(prompt).toContain('#0F766E');
+    expect(prompt).toContain('RPP_1_Halaman_Bahasa_Inggris_Procedure_text.pdf');
+  });
+
+  it('layout Panduan Mengajar memakai alur menit-per-menit tanpa tanda tangan Kepala Sekolah', () => {
+    const prompt = buildHumanPrompt('modul', makeForm(), undefined, 'claude', 'panduan', 'docx');
+    expect(prompt).toContain('PANDUAN MENGAJAR DI KELAS');
+    expect(prompt).toContain('running time');
+    expect(prompt).toContain('#166534');
+    expect(prompt).toContain('JANGAN tampilkan blok tanda tangan Kepala Sekolah');
+    expect(prompt).toContain('Panduan_Mengajar_Bahasa_Inggris_Procedure_text.docx');
+  });
+
+  it('layout Formal Kurikulum Merdeka memuat double border Navy dan font Cambria/Georgia', () => {
+    const prompt = buildHumanPrompt('modul', makeForm(), undefined, 'chatgpt', 'formal-km', 'both');
+    expect(prompt).toContain('Formal Kurikulum Merdeka');
+    expect(prompt).toContain('double border #1B365D');
+    expect(prompt).toContain('Cambria atau Georgia');
+    expect(prompt).toContain('#EBF1F6');
+  });
+
+  it('layout Dual-Mode otomatis membedakan MODE GURU (Modul/Asesmen), LEMBAR SISWA (LKPD), dan gabungan pada Bank Soal', () => {
+    const form = makeForm({ mataPelajaran: 'Bahasa Indonesia', materi: 'Teks Naratif' });
+
+    const modulPrompt = buildHumanPrompt('modul', form, undefined, 'gemini', 'dual-mode', 'docx');
+    expect(modulPrompt).toContain('MODE GURU');
+    expect(modulPrompt).toContain('#1E293B');
+
+    const lkpdPrompt = buildHumanPrompt('lkpd', form, undefined, 'gemini', 'dual-mode', 'docx');
+    expect(lkpdPrompt).toContain('LEMBAR SISWA');
+    expect(lkpdPrompt).toContain('#0369A1');
+    expect(lkpdPrompt).toContain('strip identitas isian siswa');
+    // Pastikan sisa instruksi JSON/HTML lama sudah bersih
+    expect(lkpdPrompt).not.toContain('Di dalam JSON');
+    expect(lkpdPrompt).not.toContain('HTML <table>');
+
+    const soalPrompt = buildHumanPrompt('soal', form, undefined, 'claude', 'dual-mode', 'pdf');
+    expect(soalPrompt).toContain('LEMBAR SISWA');
+    expect(soalPrompt).toContain('MODE GURU');
+    expect(soalPrompt).toContain('PAGE BREAK');
+  });
+
+  it('materi SD tidak lagi menyuruh banyak emoji', () => {
+    const form = makeForm({ mataPelajaran: 'IPAS', kelas: 'Kelas IV', fase: 'B' });
+    const prompt = buildHumanPrompt('materi', form, undefined, 'universal', 'modern-editorial', 'docx');
+    expect(prompt).not.toContain('banyak emoji');
+    expect(prompt).toContain('Modern Editorial');
   });
 });

@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { Copy, Check, Sparkles, Info } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Copy, Check, Sparkles, Info, LayoutTemplate, FileText } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -13,12 +13,18 @@ import {
   buildHumanPrompt,
   PROMPT_TYPE_LABELS,
   AI_MODE_LABELS,
-  AI_MODE_INFO,
-  AI_MODE_TIPS,
-  AI_MODE_EXTRA_TIPS,
+  PROMPT_FILE_FORMAT_LABELS,
+  getAiModeInfo,
+  getAiModeTips,
   type PromptType,
   type AiMode,
+  type PromptFileFormat,
 } from '@/lib/prompt-builder';
+import {
+  OUTPUT_FORMAT_DESCRIPTIONS,
+  OUTPUT_FORMAT_LABELS,
+  type OutputFormat,
+} from '@/types/export-format';
 import type { FormData, SoalConfig } from '@/types/modul';
 
 interface PromptExportDialogProps {
@@ -26,25 +32,52 @@ interface PromptExportDialogProps {
   onOpenChange: (open: boolean) => void;
   formData: FormData;
   soalConfig?: SoalConfig;
+  outputFormat?: OutputFormat;
+  onOutputFormatChange?: (val: OutputFormat) => void;
+  initialType?: PromptType;
 }
 
 const TYPES: PromptType[] = ['modul', 'lkpd', 'asesmen', 'materi', 'soal', 'refleksi'];
 const AI_MODES: AiMode[] = ['universal', 'claude', 'chatgpt', 'gemini'];
+const FILE_FORMATS: PromptFileFormat[] = ['docx', 'pdf', 'both'];
 
 export const PromptExportDialog = ({
   open,
   onOpenChange,
   formData,
   soalConfig,
+  outputFormat = 'tabel',
+  onOutputFormatChange,
+  initialType,
 }: PromptExportDialogProps) => {
-  const [selectedType, setSelectedType] = useState<PromptType>('modul');
-  const [aiMode, setAiMode] = useState<AiMode>('universal');
+  const [selectedType, setSelectedType] = useState<PromptType>(initialType || 'modul');
+  const [aiMode, setAiMode] = useState<AiMode>('gemini');
+  const [fileFormat, setFileFormat] = useState<PromptFileFormat>('docx');
+  const [selectedFormat, setSelectedFormat] = useState<OutputFormat>(outputFormat);
   const [copied, setCopied] = useState(false);
 
+  // Sinkronkan tampilan dokumen & tab aktif setiap kali modal dibuka
+  useEffect(() => {
+    if (open) {
+      setSelectedFormat(outputFormat);
+      if (initialType && TYPES.includes(initialType)) {
+        setSelectedType(initialType);
+      }
+    }
+  }, [open, outputFormat, initialType]);
+
+  const handleFormatChange = (next: OutputFormat) => {
+    setSelectedFormat(next);
+    onOutputFormatChange?.(next);
+  };
+
   const prompt = useMemo(
-    () => buildHumanPrompt(selectedType, formData, soalConfig, aiMode),
-    [selectedType, formData, soalConfig, aiMode]
+    () => buildHumanPrompt(selectedType, formData, soalConfig, aiMode, selectedFormat, fileFormat),
+    [selectedType, formData, soalConfig, aiMode, selectedFormat, fileFormat]
   );
+
+  const modeInfo = useMemo(() => getAiModeInfo(aiMode, fileFormat), [aiMode, fileFormat]);
+  const modeTips = useMemo(() => getAiModeTips(aiMode, fileFormat), [aiMode, fileFormat]);
 
   const handleCopy = async () => {
     try {
@@ -95,30 +128,86 @@ export const PromptExportDialog = ({
             ))}
           </div>
 
-          {/* AI Mode Selector */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground">Pilih AI tujuan:</label>
-            <div className="flex flex-wrap gap-1.5">
-              {AI_MODES.map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setAiMode(mode)}
-                  className={`px-3 py-1 text-xs rounded-full border transition-all font-medium ${
-                    aiMode === mode
-                      ? 'bg-accent text-accent-foreground border-accent shadow-sm'
-                      : 'bg-card text-muted-foreground border-border hover:border-foreground/40'
-                  }`}
-                >
-                  {AI_MODE_LABELS[mode]}
-                </button>
-              ))}
+          {/* Tampilan Dokumen Selector (sinkron dengan 9 layout aplikasi) */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="prompt-output-format"
+              className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5"
+            >
+              <LayoutTemplate className="w-3.5 h-3.5 text-primary" />
+              Tampilan Dokumen (otomatis mengikuti pilihan Anda):
+            </label>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <select
+                id="prompt-output-format"
+                value={selectedFormat}
+                onChange={(e) => handleFormatChange(e.target.value as OutputFormat)}
+                className="w-full sm:w-64 px-3 py-1.5 rounded-lg border-2 border-foreground/25 bg-card text-xs font-bold text-foreground focus:outline-none focus:border-primary"
+              >
+                {(Object.entries(OUTPUT_FORMAT_LABELS) as [OutputFormat, string][]).map(
+                  ([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ),
+                )}
+              </select>
+              <span className="text-xs text-muted-foreground leading-snug">
+                {OUTPUT_FORMAT_DESCRIPTIONS[selectedFormat]}
+              </span>
             </div>
+          </div>
+
+          {/* AI Mode & Format File Selector */}
+          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+            <div className="space-y-1.5 flex-1">
+              <label className="text-xs font-semibold text-muted-foreground">Pilih AI tujuan:</label>
+              <div className="flex flex-wrap gap-1.5">
+                {AI_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    onClick={() => setAiMode(mode)}
+                    className={`px-3 py-1 text-xs rounded-full border transition-all font-medium ${
+                      aiMode === mode
+                        ? 'bg-accent text-accent-foreground border-accent shadow-sm'
+                        : 'bg-card text-muted-foreground border-border hover:border-foreground/40'
+                    }`}
+                  >
+                    {AI_MODE_LABELS[mode]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {aiMode !== 'universal' && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                  <FileText className="w-3.5 h-3.5" />
+                  Format file output:
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {FILE_FORMATS.map((ff) => (
+                    <button
+                      key={ff}
+                      onClick={() => setFileFormat(ff)}
+                      className={`px-2.5 py-1 text-xs rounded-full border transition-all font-medium ${
+                        fileFormat === ff
+                          ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                          : 'bg-card text-muted-foreground border-border hover:border-foreground/40'
+                      }`}
+                    >
+                      {PROMPT_FILE_FORMAT_LABELS[ff]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Mode Info */}
           <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-muted/50 text-xs text-muted-foreground">
             <Info className="w-3.5 h-3.5 shrink-0" />
-            {AI_MODE_INFO[aiMode]}
+            {modeInfo}
           </div>
 
           {/* Tips statis — TIDAK masuk body prompt (hemat token) */}
@@ -126,9 +215,9 @@ export const PromptExportDialog = ({
             <p className="text-xs font-semibold text-foreground flex items-center gap-1">
               <span>💡</span> Tips Penggunaan
             </p>
-            <p className="text-xs text-muted-foreground">{AI_MODE_TIPS[aiMode]}</p>
+            <p className="text-xs text-muted-foreground">{modeTips.main}</p>
             <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-0.5">
-              {AI_MODE_EXTRA_TIPS[aiMode].map((tip, i) => (
+              {modeTips.extra.map((tip, i) => (
                 <li key={i}>{tip}</li>
               ))}
             </ul>
