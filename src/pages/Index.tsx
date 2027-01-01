@@ -92,6 +92,7 @@ import { usePertemuanGeneration } from '@/hooks/usePertemuanGeneration';
 import { PertemuanResultNavigator } from '@/components/modul/PertemuanResultNavigator';
 import { RppAuditPanel, type RppAuditSummary } from '@/components/modul/RppAuditPanel';
 import type { AuditDocTab } from '@/lib/rpp-audit-rules';
+import type { AuditFixPatch } from '@/lib/rpp-audit-fix';
 import { V2ExportDialog } from '@/components/modul/V2ExportDialog';
 import { ExportFormatDialog } from '@/components/modul/ExportFormatDialog';
 import { OutputFormat, OUTPUT_FORMAT_LABELS } from '@/types/export-format';
@@ -799,6 +800,28 @@ const Index = () => {
       }, 120);
     },
     [],
+  );
+
+  const handleApplyAuditPatches = useCallback(
+    (patches: AuditFixPatch[]) => {
+      if (!v2Aktif || patches.length === 0) return;
+      for (const patch of patches) {
+        if (patch.tab === 'form') {
+          setFormData((prev) =>
+            unmarkAiFilledField(
+              { ...prev, [patch.sectionPath]: patch.newValue },
+              patch.sectionPath,
+            ),
+          );
+        } else {
+          pertemuanV2.updateSection(v2Aktif.id, patch.tab, patch.sectionPath, patch.newValue);
+        }
+      }
+      showNotificationMessage(
+        `${patches.length} perbaikan audit diterapkan. Hasil audit ditandai usang agar bisa dicek ulang.`,
+      );
+    },
+    [v2Aktif, pertemuanV2, showNotificationMessage],
   );
   const v2Export = useV2Export({
     result: pertemuanV2.result,
@@ -3709,6 +3732,7 @@ img{max-width:100%}
                   onNavigateToTarget={handleNavigateAuditTarget}
                   onAuditSummaryChange={setAuditSummary}
                   onQuotaResponse={updateQuotaFromResponse}
+                  onApplyAuditPatches={handleApplyAuditPatches}
                 />
                 </>
               ) : (

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowUpRight,
+  Check,
   CheckCircle2,
   Clock,
   EyeOff,
@@ -11,9 +12,19 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Wrench,
+  X,
   Zap,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  type AuditFixPatch,
+  buildBatchFixInstruction,
+  extractTargetSectionsForFindings,
+  formatAuditDiffPreview,
+  parseFixPatchesFromResponse,
+  stripBase64Deep,
+} from '@/lib/rpp-audit-fix';
 import {
   Sheet,
   SheetContent,
@@ -65,6 +76,8 @@ interface RppAuditPanelProps {
   onNavigateToTarget: (tab: AuditDocTab, kutipan?: string) => void;
   onAuditSummaryChange?: (summary: RppAuditSummary | null) => void;
   onQuotaResponse?: (data: any) => void;
+  /** Dipanggil hanya setelah guru menyetujui patch pada Review Diff (Sebelum/Sesudah). */
+  onApplyAuditPatches?: (patches: AuditFixPatch[]) => void;
 }
 
 const SEVERITY_ORDER: Record<AuditSeverity, number> = {
@@ -114,6 +127,7 @@ export const RppAuditPanel = ({
   onNavigateToTarget,
   onAuditSummaryChange,
   onQuotaResponse,
+  onApplyAuditPatches,
 }: RppAuditPanelProps) => {
   const [report, setReport] = useState<AuditReport | null>(null);
   const [ignoredIds, setIgnoredIds] = useState<string[]>([]);
@@ -121,6 +135,14 @@ export const RppAuditPanel = ({
   const [showIgnored, setShowIgnored] = useState(false);
   const [isRunningAi, setIsRunningAi] = useState(false);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isFixing, setIsFixing] = useState(false);
+  const [fixError, setFixError] = useState<string | null>(null);
+  const [pendingFix, setPendingFix] = useState<{
+    reply: string;
+    patches: AuditFixPatch[];
+    sourceFindingIds: string[];
+  } | null>(null);
 
   const liveFingerprint = useMemo(() => {
     if (!pertemuan) return '';
@@ -137,6 +159,9 @@ export const RppAuditPanel = ({
     if (!pertemuan?.id) {
       setReport(null);
       setIgnoredIds([]);
+      setSelectedIds([]);
+      setPendingFix(null);
+      setFixError(null);
       return;
     }
     const persisted = loadPersistedAudit(pertemuan.id);
@@ -147,6 +172,9 @@ export const RppAuditPanel = ({
       setReport(null);
       setIgnoredIds([]);
     }
+    setSelectedIds([]);
+    setPendingFix(null);
+    setFixError(null);
   }, [pertemuan?.id]);
 
   const isStale = Boolean(report && liveFingerprint && report.fingerprint !== liveFingerprint);
@@ -360,7 +388,116 @@ export const RppAuditPanel = ({
       ? ignoredIds.filter((id) => id !== findingId)
       : [...ignoredIds, findingId];
     setIgnoredIds(nextIgnored);
+    setSelectedIds((prev) => prev.filter((id) => id !== findingId));
     savePersistedAudit(pertemuan.id, { report, ignoredIds: nextIgnored });
+  };
+
+  const handleToggleSelect = (findingId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(findingId) ? prev.filter((id) => id !== findingId) : [...prev, findingId],
+    );
+  };
+
+  const handleRequestFix = async (targetFindings: AuditFinding[]) => {
+    if (!pertemuan || !onApplyAuditPatches || targetFindings.length === 0 || isFixing) return;
+    setIsFixing(true);
+    setFixError(null);
+    setPendingFix(null);
+
+    try {
+      const targetSections = extractTargetSectionsForFindings(targetFindings, pertemuan, formData);
+      if (targetSections.length === 0) {
+        setFixError('Bagian dokumen untuk temuan ini belum tersedia atau belum di-generate.');
+        return;
+      }
+
+      const instruction = buildBatchFixInstruction(targetFindings, pertemuan, formData);
+      const uniqueTabs = Array.from(new Set(targetSections.map((s) => s.tab)));
+      const activeTabLabel = uniqueTabs.length === 1 ? uniqueTabs[0] : 'modul';
+
+      const { data, error } = await supabase.functions.invoke('generate-content', {
+        body: {
+          type: 'chat-revise',
+          data: {
+            activeTab: activeTabLabel,
+            instruction,
+            sections: targetSections.map((s) => ({
+              key: s.key,
+              label: s.label,
+              value: stripBase64Deep(s.value),
+            })),
+            history: [],
+            formContext: {
+              mataPelajaran: formData.mataPelajaran,
+              materi: formData.materi,
+              kelas: formData.kelas,
+              fase: formData.fase,
+            },
+          },
+        },
+      });
+
+      if (error || data?.error) {
+        setFixError(
+          data?.error ||
+            error?.message ||
+            'Gagal meminta usulan perbaikan AI. Kuota tidak dipotong.',
+        );
+        return;
+      }
+
+      if (onQuotaResponse && data) {
+        onQuotaResponse(data);
+      }
+
+      const rawResult = data?.data ?? data;
+      const patches = parseFixPatchesFromResponse(rawResult?.patches, targetSections);
+      if (patches.length === 0) {
+        setFixError(
+          rawResult?.reply ||
+            'AI tidak menghasilkan perubahan yang valid pada bagian terkait. Coba lagi atau revisi manual.',
+        );
+        return;
+      }
+
+      setPendingFix({
+        reply:
+          typeof rawResult?.reply === 'string' && rawResult.reply.trim()
+            ? rawResult.reply.trim()
+            : `Usulan perbaikan siap untuk ${patches.length} bagian terkait.`,
+        patches,
+        sourceFindingIds: targetFindings.map((f) => f.id),
+      });
+    } catch (err: any) {
+      setFixError(err?.message || 'Terjadi kesalahan jaringan saat meminta perbaikan AI. Kuota tidak dipotong.');
+    } finally {
+      setIsFixing(false);
+    }
+  };
+
+  const handleApproveSinglePatch = (patch: AuditFixPatch) => {
+    if (!onApplyAuditPatches || !pendingFix) return;
+    onApplyAuditPatches([patch]);
+    const remaining = pendingFix.patches.filter((p) => p.key !== patch.key);
+    if (remaining.length === 0) {
+      setSelectedIds((prev) => prev.filter((id) => !pendingFix.sourceFindingIds.includes(id)));
+      setPendingFix(null);
+    } else {
+      setPendingFix({ ...pendingFix, patches: remaining });
+    }
+  };
+
+  const handleRejectSinglePatch = (patchKey: string) => {
+    if (!pendingFix) return;
+    const remaining = pendingFix.patches.filter((p) => p.key !== patchKey);
+    setPendingFix(remaining.length > 0 ? { ...pendingFix, patches: remaining } : null);
+  };
+
+  const handleApproveAllPatches = () => {
+    if (!onApplyAuditPatches || !pendingFix) return;
+    onApplyAuditPatches(pendingFix.patches);
+    setSelectedIds((prev) => prev.filter((id) => !pendingFix.sourceFindingIds.includes(id)));
+    setPendingFix(null);
   };
 
   const visibleFindings = useMemo(() => {
@@ -573,35 +710,199 @@ export const RppAuditPanel = ({
 
               {/* Filter Severity & Toggle Diabaikan */}
               {report && report.findings.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1">
-                    {(['all', 'kritis', 'penting', 'saran'] as const).map((sev) => (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      {(['all', 'kritis', 'penting', 'saran'] as const).map((sev) => (
+                        <button
+                          key={sev}
+                          type="button"
+                          onClick={() => setSeverityFilter(sev)}
+                          className={`px-2 py-0.5 text-[11px] font-bold rounded-md border transition-colors ${
+                            severityFilter === sev
+                              ? 'bg-foreground text-background border-foreground'
+                              : 'bg-card text-foreground border-border hover:bg-muted'
+                          }`}
+                        >
+                          {sev === 'all' ? 'Semua' : SEVERITY_STYLE[sev].label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {counts.totalIgnored > 0 && (
                       <button
-                        key={sev}
                         type="button"
-                        onClick={() => setSeverityFilter(sev)}
-                        className={`px-2 py-0.5 text-[11px] font-bold rounded-md border transition-colors ${
-                          severityFilter === sev
-                            ? 'bg-foreground text-background border-foreground'
-                            : 'bg-card text-foreground border-border hover:bg-muted'
-                        }`}
+                        onClick={() => setShowIgnored((v) => !v)}
+                        className="text-[11px] font-semibold text-muted-foreground hover:text-foreground underline"
                       >
-                        {sev === 'all' ? 'Semua' : SEVERITY_STYLE[sev].label}
+                        {showIgnored
+                          ? 'Sembunyikan diabaikan'
+                          : `Lihat diabaikan (${counts.totalIgnored})`}
                       </button>
+                    )}
+                  </div>
+
+                  {/* Bar Perbaiki yang dipilih (1 panggilan AI) */}
+                  {onApplyAuditPatches && counts.totalActive > 0 && (() => {
+                    const selectableFindings = visibleFindings.filter((f) => !ignoredIds.includes(f.id));
+                    const selectedFindings = selectableFindings.filter((f) => selectedIds.includes(f.id));
+                    const allSelected =
+                      selectableFindings.length > 0 &&
+                      selectableFindings.every((f) => selectedIds.includes(f.id));
+                    return (
+                      <div className="rounded-lg border border-border bg-muted/40 p-2.5 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-foreground cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={allSelected}
+                              onChange={() => {
+                                if (allSelected) {
+                                  setSelectedIds([]);
+                                } else {
+                                  setSelectedIds(selectableFindings.map((f) => f.id));
+                                }
+                              }}
+                              className="rounded border-foreground/40"
+                            />
+                            <span>
+                              Pilih semua ({selectedFindings.length}/{selectableFindings.length})
+                            </span>
+                          </label>
+
+                          <button
+                            type="button"
+                            disabled={selectedFindings.length === 0 || isFixing}
+                            onClick={() => handleRequestFix(selectedFindings)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-extrabold rounded-md border-2 border-foreground bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          >
+                            {isFixing ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Wrench className="w-3 h-3" />
+                            )}
+                            {isFixing
+                              ? 'Menyiapkan perbaikan...'
+                              : `Perbaiki yang dipilih (${selectedFindings.length})`}
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">
+                          Semua temuan terpilih diproses dalam <strong>1 panggilan AI</strong> (
+                          {quotaInfo ? `1 kuota · sisa ${quotaInfo.remaining}/${quotaInfo.limit}` : 'Unlimited / API Key Sendiri'}
+                          ; gagal = 0 kuota). Perubahan baru disimpan setelah Anda setujui.
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Error saat meminta perbaikan AI */}
+              {fixError && (
+                <div className="p-2.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-900 text-xs flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                    <span>{fixError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFixError(null)}
+                    className="text-rose-700 hover:text-rose-900"
+                    aria-label="Tutup pesan error"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Review Diff (Sebelum / Sesudah) — baru disimpan setelah disetujui guru */}
+              {pendingFix && (
+                <div className="rounded-lg border-2 border-emerald-600 bg-card p-3 space-y-2.5 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+                        <Wrench className="w-3.5 h-3.5 text-emerald-700" />
+                        Tinjau Perbaikan ({pendingFix.patches.length} bagian)
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                        {pendingFix.reply}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                    Belum disimpan ke dokumen. Periksa Sebelum &amp; Sesudah di bawah lalu klik <strong>Terapkan</strong>.
+                  </p>
+
+                  <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-0.5">
+                    {pendingFix.patches.map((patch) => (
+                      <div
+                        key={patch.key}
+                        className="rounded-md border border-border bg-background p-2.5 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-extrabold text-foreground">
+                            {patch.label}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleApproveSinglePatch(patch)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                              <Check className="w-3 h-3" />
+                              Terapkan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRejectSinglePatch(patch.key)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded border border-border bg-card hover:bg-muted text-muted-foreground"
+                            >
+                              <X className="w-3 h-3" />
+                              Tolak
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-1.5 text-[11px]">
+                          <div className="rounded border border-rose-200 bg-rose-50/70 p-2">
+                            <div className="text-[9px] font-extrabold uppercase tracking-wide text-rose-700 mb-0.5">
+                              Sebelum
+                            </div>
+                            <pre className="whitespace-pre-wrap font-sans text-[11px] text-rose-950/90 max-h-28 overflow-y-auto">
+                              {formatAuditDiffPreview(patch.oldValue)}
+                            </pre>
+                          </div>
+                          <div className="rounded border border-emerald-200 bg-emerald-50/70 p-2">
+                            <div className="text-[9px] font-extrabold uppercase tracking-wide text-emerald-700 mb-0.5">
+                              Sesudah
+                            </div>
+                            <pre className="whitespace-pre-wrap font-sans text-[11px] text-emerald-950 max-h-28 overflow-y-auto">
+                              {formatAuditDiffPreview(patch.newValue)}
+                            </pre>
+                          </div>
+                        </div>
+                      </div>
                     ))}
                   </div>
 
-                  {counts.totalIgnored > 0 && (
+                  <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-border">
                     <button
                       type="button"
-                      onClick={() => setShowIgnored((v) => !v)}
-                      className="text-[11px] font-semibold text-muted-foreground hover:text-foreground underline"
+                      onClick={() => setPendingFix(null)}
+                      className="px-2.5 py-1 text-[11px] font-bold rounded-md border border-border bg-card hover:bg-muted text-muted-foreground"
                     >
-                      {showIgnored
-                        ? 'Sembunyikan diabaikan'
-                        : `Lihat diabaikan (${counts.totalIgnored})`}
+                      Batal Semua
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={handleApproveAllPatches}
+                      className="inline-flex items-center gap-1 px-3 py-1 text-[11px] font-extrabold rounded-md border-2 border-foreground bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Terapkan Semua ({pendingFix.patches.length})
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -639,6 +940,15 @@ export const RppAuditPanel = ({
                       {/* Baris badge */}
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          {onApplyAuditPatches && !isIgnored && (
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(finding.id)}
+                              onChange={() => handleToggleSelect(finding.id)}
+                              aria-label={`Pilih temuan ${finding.bagian}`}
+                              className="rounded border-foreground/40 cursor-pointer"
+                            />
+                          )}
                           <span
                             className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded border ${style.badgeClass}`}
                           >
@@ -723,6 +1033,27 @@ export const RppAuditPanel = ({
                             <ArrowUpRight className="w-3 h-3" />
                             Lihat
                           </button>
+
+                          {onApplyAuditPatches && !isIgnored && (
+                            <button
+                              type="button"
+                              disabled={isFixing}
+                              onClick={() => handleRequestFix([finding])}
+                              title={
+                                quotaInfo
+                                  ? 'Perbaiki temuan ini via AI (1 kuota; review Sebelum/Sesudah dulu)'
+                                  : 'Perbaiki temuan ini via AI (API Key sendiri; review Sebelum/Sesudah dulu)'
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 disabled:opacity-50 transition-colors"
+                            >
+                              {isFixing ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Wrench className="w-3 h-3" />
+                              )}
+                              Perbaiki
+                            </button>
+                          )}
                         </div>
 
                         <button

@@ -10,6 +10,7 @@ import { usePertemuanGeneration } from "@/hooks/usePertemuanGeneration";
 import { PertemuanResultNavigator } from "@/components/modul/PertemuanResultNavigator";
 import { RppAuditPanel, type RppAuditSummary } from "@/components/modul/RppAuditPanel";
 import type { AuditDocTab } from "@/lib/rpp-audit-rules";
+import type { AuditFixPatch } from "@/lib/rpp-audit-fix";
 import { DocumentPreview } from "@/components/modul/DocumentPreview";
 import { OUTPUT_FORMAT_LABELS, type OutputFormat } from "@/types/export-format";
 import { ENABLE_OUTPUT_FORMAT_SELECTOR } from "@/lib/feature-flags";
@@ -457,6 +458,30 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
       }, 120);
     },
     [],
+  );
+
+  const handleApplyAuditPatches = useCallback(
+    (patches: AuditFixPatch[]) => {
+      if (!v2Aktif || patches.length === 0) return;
+      for (const patch of patches) {
+        if (patch.tab === "form") {
+          setFormData((prev) =>
+            prev
+              ? unmarkAiFilledField(
+                  { ...prev, [patch.sectionPath]: patch.newValue },
+                  patch.sectionPath,
+                )
+              : prev,
+          );
+        } else {
+          pertemuanV2.updateSection(v2Aktif.id, patch.tab, patch.sectionPath, patch.newValue);
+        }
+      }
+      toast({
+        description: `${patches.length} perbaikan audit diterapkan. Hasil audit ditandai usang.`,
+      });
+    },
+    [v2Aktif, pertemuanV2, toast],
   );
   const v2Export = useV2Export({
     result: pertemuanV2.result,
@@ -1253,6 +1278,7 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
         jpMinutesOverride={workspace.jp_duration_minutes || undefined}
         onNavigateToTarget={handleNavigateAuditTarget}
         onAuditSummaryChange={setAuditSummary}
+        onApplyAuditPatches={handleApplyAuditPatches}
       />
 
       {isFeatureAllowed && isSchoolActive && shareTarget && (
