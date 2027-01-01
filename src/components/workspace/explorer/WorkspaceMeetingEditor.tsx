@@ -494,16 +494,25 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
   });
 
   const handleRunV2Export = useCallback(
-    async ({ scope, format }: { scope: V2ExportScope; format: V2ExportFormat }) => {
+    async ({
+      scope,
+      format,
+      outputFormat: selectedOutputFormat,
+    }: {
+      scope: V2ExportScope;
+      format: V2ExportFormat;
+      outputFormat?: OutputFormat;
+    }) => {
       const ok = await v2Export.runExport({
         scope,
         format,
         activePertemuanId: v2ActivePertemuanId || meetingId,
         activeJenisDokumen: activeJenis,
+        outputFormat: selectedOutputFormat ?? outputFormat,
       });
       if (ok) setShowV2Export(false);
     },
-    [v2Export, v2ActivePertemuanId, meetingId, activeJenis],
+    [v2Export, v2ActivePertemuanId, meetingId, activeJenis, outputFormat],
   );
 
   const v2BuildPlan = useCallback(
