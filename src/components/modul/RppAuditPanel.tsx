@@ -20,10 +20,10 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   type AuditFixPatch,
   buildBatchFixInstruction,
+  buildChatReviseSectionsPayload,
   extractTargetSectionsForFindings,
   formatAuditDiffPreview,
   parseFixPatchesFromResponse,
-  stripBase64Deep,
 } from '@/lib/rpp-audit-fix';
 import {
   Sheet,
@@ -434,13 +434,9 @@ export const RppAuditPanel = ({
           data: {
             activeTab: activeTabLabel,
             instruction,
-            sections: targetSections.map((s) => ({
-              key: s.key,
-              label: s.label,
-              value: stripBase64Deep(s.value),
-            })),
+            sections: buildChatReviseSectionsPayload(targetSections),
             history: [],
-            formContext: {
+            context: {
               mataPelajaran: formData.mataPelajaran,
               materi: formData.materi,
               kelas: formData.kelas,

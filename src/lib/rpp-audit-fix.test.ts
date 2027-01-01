@@ -4,6 +4,7 @@ import type { FormData, PertemuanResult } from '@/types/modul';
 import type { AuditFinding } from './rpp-audit-rules';
 import {
   buildBatchFixInstruction,
+  buildChatReviseSectionsPayload,
   extractTargetSectionsForFindings,
   parseFixPatchesFromResponse,
   stripBase64Deep,
@@ -193,5 +194,34 @@ describe('rpp-audit-fix (Tahap 3: Perbaiki & Perbaiki yang dipilih)', () => {
     expect(patches[0].key).toBe('asesmen::asesmen_akhir.soal');
     expect(patches[0].tab).toBe('asesmen');
     expect((patches[0].newValue as any[]).length).toBe(2);
+  });
+
+  it('buildChatReviseSectionsPayload menghasilkan object ber-key asli (bukan array)', () => {
+    const form = makeForm();
+    const pertemuan = makePertemuan();
+    const sections = extractTargetSectionsForFindings(
+      [
+        {
+          id: 'f1',
+          source: 'ai',
+          severity: 'kritis',
+          status: 'salah',
+          bagian: 'LKPD',
+          kutipan: 'LKPD Malin Kundang',
+          masalah: 'Salah teks',
+          saran: 'Ganti ke Danau Toba',
+          targets: [{ tab: 'lkpd' }],
+        },
+      ],
+      pertemuan,
+      form,
+    );
+
+    const payload = buildChatReviseSectionsPayload(sections);
+    expect(Array.isArray(payload)).toBe(false);
+    expect(Object.keys(payload)).toContain('lkpd::judul_lkpd');
+    expect(Object.keys(payload)).toContain('lkpd::aktivitas_utama');
+    expect(Object.keys(payload)).not.toContain('0');
+    expect((payload['lkpd::aktivitas_utama'].value as any[])[0].image).toBe('[gambar-terlampir]');
   });
 });

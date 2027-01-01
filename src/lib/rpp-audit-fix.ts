@@ -287,6 +287,24 @@ export function buildBatchFixInstruction(
 }
 
 /**
+ * Konversi daftar seksi target menjadi objek `Record<key, { label, value }>`
+ * sesuai kontrak endpoint `chat-revise` (bukan array, agar Object.keys di server
+ * menghasilkan key asli seperti "modul::tahap_awal", bukan indeks "0", "1", ...).
+ */
+export function buildChatReviseSectionsPayload(
+  targetSections: AuditFixSection[],
+): Record<string, { label: string; value: unknown }> {
+  const payload: Record<string, { label: string; value: unknown }> = {};
+  for (const s of targetSections) {
+    payload[s.key] = {
+      label: s.label,
+      value: stripBase64Deep(s.value),
+    };
+  }
+  return payload;
+}
+
+/**
  * Memvalidasi `patches` hasil `chat-revise` terhadap daftar `targetSections`
  * (menolak key asing, memulihkan base64 gambar, dan menolak perubahan tipe yang tidak kompatibel).
  */
