@@ -72,13 +72,15 @@ const ItemRenderer = ({
       className={index > 0 ? 'page-break-before' : undefined}
       style={index > 0 ? { pageBreakBefore: 'always' } : undefined}
     >
-      {/* Penanda pemisah internal antar dokumen */}
-      <div
-        data-v2-export-marker="true"
-        style={{ fontSize: '10pt', fontWeight: 700, marginBottom: '8px' }}
-      >
-        Pertemuan {item.nomorPertemuan} — {V2_JENIS_LABEL[jenis]}
-      </div>
+      {/* Penanda pemisah internal antar dokumen (disembunyikan khusus Ringkasan 1 Halaman Modul karena hero banner sudah menampilkan Pertemuan X dari Y) */}
+      {!(outputFormat === 'ringkasan' && jenis === 'modul') && (
+        <div
+          data-v2-export-marker="true"
+          style={{ fontSize: '10pt', fontWeight: 700, marginBottom: '8px' }}
+        >
+          Pertemuan {item.nomorPertemuan} — {V2_JENIS_LABEL[jenis]}
+        </div>
+      )}
       {/*
         FASE 4B.1 — Kop dokumen non-Modul.
         Setiap item export adalah dokumen mandiri, sehingga kop harus tampil

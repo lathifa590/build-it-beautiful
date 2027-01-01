@@ -412,9 +412,8 @@ export const LAYOUT_THEME_CSS = `
 .fmt-ringkasan-1hal td,
 .fmt-ringkasan-1hal th { line-height: 1.32 !important; }
 .fmt-ringkasan-1hal .r1-sec-bar {
-  font-size: 8.6pt; font-weight: 800; color: #1B365D; text-transform: uppercase;
-  letter-spacing: 0.03em; background-color: #F0FDFA; border-left: 4px solid #0F766E;
-  padding: 3px 8px; margin: 9px 0 5px 0;
+  width: 100%; border-collapse: collapse; border: none !important;
+  background-color: transparent !important; padding: 0 !important; margin: 7px 0 4px 0 !important;
 }
 .fmt-ringkasan-1hal table.r1-hero {
   width: 100%; border-collapse: collapse; border: none !important;
@@ -433,9 +432,8 @@ export const LAYOUT_THEME_CSS = `
   background-color: #F1F5F9 !important; font-weight: 700; color: #1B365D;
 }
 .fmt-ringkasan-1hal .r1-tp-card {
-  border-left: 3.5px solid #1B365D; border-top: 1px solid #e2e8f0;
-  border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;
-  background-color: #F8FAFC; padding: 6px 9px; font-size: 8.2pt; margin-bottom: 4px;
+  width: 100%; border-collapse: collapse; border: none !important;
+  background-color: transparent !important; padding: 0 !important; margin-bottom: 6px !important;
 }
 .fmt-ringkasan-1hal table.r1-steps {
   width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1 !important;
@@ -579,8 +577,29 @@ div,span,section,article,main,header,footer,nav,aside{display:block}
 
 
 /** Bungkus konten menjadi HTML yang dikenali Word (termasuk namespace OMML). */
-export const buildWordHtml = (contentHTML: string, title: string): string =>
-  `<html ${WORD_HTML_NAMESPACES}><head><meta charset='utf-8'><title>${title}</title><style>${WORD_EXPORT_CSS}</style></head><body>${contentHTML}</body></html>`;
+export const buildWordHtml = (contentHTML: string, title: string): string => {
+  const isRingkasan1Hal = contentHTML.includes('fmt-ringkasan-1hal');
+  const ringkasanWordCss = isRingkasan1Hal
+    ? `
+@page WordSection1 {
+  size: 21cm 29.7cm;
+  margin: 1.1cm 1.35cm 1.0cm 1.35cm;
+  mso-header-margin: 0.5cm;
+  mso-footer-margin: 0.5cm;
+}
+div.WordSection1 { page: WordSection1; }
+.fmt-ringkasan-1hal { padding: 0 !important; }
+body { font-family: 'Calibri', Arial, sans-serif !important; font-size: 8.2pt !important; line-height: 1.28 !important; color: #1e293b !important; }
+table { margin-bottom: 6px !important; border-collapse: collapse !important; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+td, th { border: none; padding: 3px 6px; }
+span { display: inline !important; }
+`
+    : '';
+  const bodyHtml = isRingkasan1Hal
+    ? `<div class="WordSection1">${contentHTML}</div>`
+    : contentHTML;
+  return `<html ${WORD_HTML_NAMESPACES}><head><meta charset='utf-8'><title>${title}</title><style>${WORD_EXPORT_CSS}${ringkasanWordCss}</style></head><body>${bodyHtml}</body></html>`;
+};
 
 /** Trigger download dan selalu revoke Object URL. */
 export const downloadBlob = (blob: Blob, filename: string): void => {

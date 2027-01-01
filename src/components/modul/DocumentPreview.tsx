@@ -1710,28 +1710,91 @@ export const DocumentPreview = ({
             ...(pemanfaatanDigitalItems.slice(0, 1).map((d) => trimSentence(d.value, 55))),
           ].filter(Boolean).join(', ');
 
+          const r1Font = 'Calibri, Arial, sans-serif';
+          const r1MetaLblStyle: React.CSSProperties = {
+            border: '1px solid #cbd5e1',
+            backgroundColor: '#F8FAFC',
+            fontWeight: 700,
+            color: '#1B365D',
+            padding: '3px 6px',
+            verticalAlign: 'top',
+            fontFamily: r1Font,
+            fontSize: '8pt',
+            lineHeight: 1.28,
+          };
+          const r1MetaValStyle: React.CSSProperties = {
+            border: '1px solid #cbd5e1',
+            backgroundColor: '#ffffff',
+            color: '#1e293b',
+            padding: '3px 6px',
+            verticalAlign: 'top',
+            fontFamily: r1Font,
+            fontSize: '8pt',
+            lineHeight: 1.28,
+          };
+          const r1SecBarTdStyle: React.CSSProperties = {
+            backgroundColor: '#F0FDFA',
+            borderTop: 'none',
+            borderRight: 'none',
+            borderBottom: 'none',
+            borderLeft: '4px solid #0F766E',
+            padding: '3px 7px',
+            fontFamily: r1Font,
+            fontSize: '8.2pt',
+            fontWeight: 800,
+            color: '#1B365D',
+            textTransform: 'uppercase',
+            letterSpacing: '0.02em',
+            lineHeight: 1.25,
+          };
+          const r1StepThStyle: React.CSSProperties = {
+            backgroundColor: '#1B365D',
+            color: '#ffffff',
+            border: '1px solid #1B365D',
+            padding: '4px 6px',
+            fontFamily: r1Font,
+            fontSize: '7.7pt',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.02em',
+            lineHeight: 1.25,
+          };
+
           return (
-            <div>
+            <div style={{ fontFamily: r1Font, fontSize: '8.2pt', lineHeight: 1.3, color: '#1e293b' }}>
               {/* 1. Hero Header Banner (2 Kolom) */}
-              <table className="r1-hero">
+              <table
+                className="r1-hero"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  borderTop: '2.5px solid #0F766E',
+                  borderBottom: '2px solid #1B365D',
+                  borderLeft: 'none',
+                  borderRight: 'none',
+                  marginBottom: '7px',
+                }}
+              >
                 <tbody>
                   <tr>
-                    <td style={{ width: '80%', padding: '8px 10px 8px 0' }}>
-                      <div style={{ fontSize: '7.6pt', fontWeight: 800, color: '#0F766E', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: '2px' }}>
+                    <td style={{ width: '80%', border: 'none', backgroundColor: '#ffffff', padding: '7px 10px 7px 0', verticalAlign: 'middle', fontFamily: r1Font }}>
+                      <div style={{ fontSize: '7.5pt', fontWeight: 800, color: '#0F766E', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: '2px', fontFamily: r1Font }}>
                         RPP RINGKAS 1 HALAMAN &bull; PERTEMUAN {activePertemuanNum} DARI {totalPertemuanCount}
                       </div>
-                      <h1 style={{ fontSize: '14pt', fontWeight: 800, color: '#1B365D', margin: 0, textTransform: 'uppercase', lineHeight: 1.15 }}>
+                      <h1 style={{ fontSize: '13.5pt', fontWeight: 800, color: '#1B365D', margin: 0, textTransform: 'uppercase', lineHeight: 1.15, fontFamily: r1Font }}>
                         MODUL AJAR: {formData.mataPelajaran.toUpperCase()}
                       </h1>
-                      <div style={{ fontStyle: 'italic', fontSize: '8.3pt', color: '#475569', marginTop: '2px' }}>
+                      <div style={{ fontStyle: 'italic', fontSize: '8.1pt', color: '#475569', marginTop: '2px', fontFamily: r1Font }}>
                         Materi: {formData.materi || formData.subMateri || '-'} &nbsp;|&nbsp; {formattedKelasLabel} / Fase {formData.fase || '-'} &nbsp;|&nbsp; Alokasi: {activeDurasi} Menit (Total {totalPertemuanCount} Pertemuan / {totalDurasiAll} Menit)
                       </div>
                     </td>
-                    <td style={{ width: '20%', backgroundColor: '#1B365D', color: '#ffffff', textAlign: 'center', padding: '8px 6px' }}>
-                      <div style={{ fontSize: '8.2pt', fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1.25 }}>
+                    <td style={{ width: '20%', border: 'none', backgroundColor: '#1B365D', color: '#ffffff', textAlign: 'center', verticalAlign: 'middle', padding: '7px 6px', fontFamily: r1Font }}>
+                      <div style={{ fontSize: '8.1pt', fontWeight: 800, letterSpacing: '0.04em', lineHeight: 1.25, color: '#ffffff', fontFamily: r1Font }}>
                         {isKbc ? 'KBC KEMENAG' : 'KURIKULUM MERDEKA'}
                       </div>
-                      <div style={{ fontSize: '7.3pt', fontStyle: 'italic', color: '#99F6E4', marginTop: '2px' }}>
+                      <div style={{ fontSize: '7.2pt', fontStyle: 'italic', color: '#99F6E4', marginTop: '2px', fontFamily: r1Font }}>
                         {isKbc ? 'Berbasis Cinta' : 'Deep Learning'}
                       </div>
                     </td>
@@ -1740,7 +1803,20 @@ export const DocumentPreview = ({
               </table>
 
               {/* 2. Grid Identitas & Desain Pembelajaran (4 Kolom Compact) */}
-              <table className="r1-meta" style={{ tableLayout: 'fixed' }}>
+              <table
+                className="r1-meta"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  tableLayout: 'fixed',
+                  border: '1px solid #cbd5e1',
+                  marginBottom: '7px',
+                  fontFamily: r1Font,
+                  fontSize: '8pt',
+                }}
+              >
                 <colgroup>
                   <col style={{ width: '13%' }} />
                   <col style={{ width: '28%' }} />
@@ -1749,44 +1825,105 @@ export const DocumentPreview = ({
                 </colgroup>
                 <tbody>
                   <tr>
-                    <td className="r1-lbl">Penyusun</td>
-                    <td>: {formData.namaPenyusun || '-'}</td>
-                    <td className="r1-lbl">Model</td>
-                    <td>: {formData.modelPembelajaran || '-'}</td>
+                    <td className="r1-lbl" style={{ ...r1MetaLblStyle, width: '13%' }}>Penyusun</td>
+                    <td style={{ ...r1MetaValStyle, width: '28%' }}>: {formData.namaPenyusun || '-'}</td>
+                    <td className="r1-lbl" style={{ ...r1MetaLblStyle, width: '15%' }}>Model</td>
+                    <td style={{ ...r1MetaValStyle, width: '44%' }}>: {formData.modelPembelajaran || '-'}</td>
                   </tr>
                   <tr>
-                    <td className="r1-lbl">Sekolah</td>
-                    <td>: {formData.sekolah || '-'}</td>
-                    <td className="r1-lbl">Metode</td>
-                    <td>: {metodeCompact}</td>
+                    <td className="r1-lbl" style={r1MetaLblStyle}>Sekolah</td>
+                    <td style={r1MetaValStyle}>: {formData.sekolah || '-'}</td>
+                    <td className="r1-lbl" style={r1MetaLblStyle}>Metode</td>
+                    <td style={r1MetaValStyle}>: {metodeCompact}</td>
                   </tr>
                   <tr>
-                    <td className="r1-lbl">Semester</td>
-                    <td>: {formData.semester || '-'}</td>
-                    <td className="r1-lbl">Profil Lulusan</td>
-                    <td>: {dplCompact}</td>
+                    <td className="r1-lbl" style={r1MetaLblStyle}>Semester</td>
+                    <td style={r1MetaValStyle}>: {formData.semester || '-'}</td>
+                    <td className="r1-lbl" style={r1MetaLblStyle}>Profil Lulusan</td>
+                    <td style={r1MetaValStyle}>: {dplCompact}</td>
                   </tr>
                 </tbody>
               </table>
 
               {/* 3. I. Tujuan Pembelajaran & Pemahaman Bermakna */}
-              <div className="r1-sec-bar">I. TUJUAN PEMBELAJARAN &amp; PEMAHAMAN BERMAKNA</div>
-              <div className="r1-tp-card">
-                <div style={{ marginBottom: pemahaman_bermakna ? '4px' : 0, textAlign: 'justify' }}>
-                  <strong style={{ color: '#1B365D' }}>{tpLabelCount}:</strong> {tpCompactText}
-                </div>
-                {pemahaman_bermakna && (
-                  <div style={{ fontStyle: 'italic', color: '#334155', textAlign: 'justify' }}>
-                    <strong style={{ color: '#0F766E', fontStyle: 'normal' }}>Pemahaman Bermakna:</strong> {trimSentence(pemahaman_bermakna, 220)}
-                  </div>
-                )}
-              </div>
+              <table
+                className="r1-sec-bar"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginTop: '6px', marginBottom: '4px' }}
+              >
+                <tbody>
+                  <tr>
+                    <td style={r1SecBarTdStyle}>
+                      I. TUJUAN PEMBELAJARAN &amp; PEMAHAMAN BERMAKNA
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <table
+                className="r1-tp-card"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #e2e8f0', marginBottom: '7px' }}
+              >
+                <tbody>
+                  <tr>
+                    <td
+                      style={{
+                        borderTop: '1px solid #e2e8f0',
+                        borderRight: '1px solid #e2e8f0',
+                        borderBottom: '1px solid #e2e8f0',
+                        borderLeft: '3.5px solid #1B365D',
+                        backgroundColor: '#ffffff',
+                        padding: '5px 8px',
+                        fontFamily: r1Font,
+                        fontSize: '8pt',
+                        lineHeight: 1.3,
+                        color: '#1e293b',
+                      }}
+                    >
+                      <div style={{ marginBottom: pemahaman_bermakna ? '4px' : 0, textAlign: 'justify', fontFamily: r1Font }}>
+                        <strong style={{ color: '#1B365D' }}>{tpLabelCount}:</strong> {tpCompactText}
+                      </div>
+                      {pemahaman_bermakna && (
+                        <div style={{ fontStyle: 'italic', color: '#334155', textAlign: 'justify', fontFamily: r1Font }}>
+                          <strong style={{ color: '#0F766E', fontStyle: 'normal' }}>Pemahaman Bermakna:</strong> {trimSentence(pemahaman_bermakna, 220)}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
 
               {/* 4. II. Langkah Pembelajaran — Pertemuan Aktif (17% | 70% | 13%) */}
-              <div className="r1-sec-bar">
-                II. LANGKAH PEMBELAJARAN &mdash; PERTEMUAN {activePertemuanNum} ({activeDurasi} MENIT)
-              </div>
-              <table className="r1-steps" style={{ tableLayout: 'fixed' }}>
+              <table
+                className="r1-sec-bar"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginTop: '6px', marginBottom: '4px' }}
+              >
+                <tbody>
+                  <tr>
+                    <td style={r1SecBarTdStyle}>
+                      II. LANGKAH PEMBELAJARAN &mdash; PERTEMUAN {activePertemuanNum} ({activeDurasi} MENIT)
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <table
+                className="r1-steps"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  tableLayout: 'fixed',
+                  border: '1px solid #cbd5e1',
+                  marginBottom: '7px',
+                  fontFamily: r1Font,
+                  fontSize: '7.9pt',
+                }}
+              >
                 <colgroup>
                   <col style={{ width: '17%' }} />
                   <col style={{ width: '70%' }} />
@@ -1794,67 +1931,136 @@ export const DocumentPreview = ({
                 </colgroup>
                 <thead>
                   <tr>
-                    <th style={{ textAlign: 'left' }}>TAHAP &amp; DURASI</th>
-                    <th style={{ textAlign: 'left' }}>
+                    <th style={{ ...r1StepThStyle, width: '17%', textAlign: 'left' }}>TAHAP &amp; DURASI</th>
+                    <th style={{ ...r1StepThStyle, width: '70%', textAlign: 'left' }}>
                       AKTIVITAS INTI GURU &amp; MURID{formData.modelPembelajaran ? ` (MODEL: ${formData.modelPembelajaran.toUpperCase()})` : ''}
                     </th>
-                    <th style={{ textAlign: 'center' }}>PRINSIP</th>
+                    <th style={{ ...r1StepThStyle, width: '13%', textAlign: 'center' }}>PRINSIP</th>
                   </tr>
                 </thead>
                 <tbody>
                   {stepRows.map((row) => (
                     <tr key={row.stage}>
-                      <td className={row.isInti ? 'r1-stage-inti' : 'r1-stage-pend'}>
-                        <div style={{ fontWeight: 700 }}>{row.stage}</div>
-                        {row.durasi && <div style={{ fontSize: '7.6pt', color: '#475569' }}>({row.durasi})</div>}
+                      <td
+                        className={row.isInti ? 'r1-stage-inti' : 'r1-stage-pend'}
+                        style={{
+                          width: '17%',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: row.isInti ? '#F0FDFA' : '#F8FAFC',
+                          color: row.isInti ? '#0F766E' : '#1B365D',
+                          padding: '4px 6px',
+                          verticalAlign: 'top',
+                          fontFamily: r1Font,
+                          fontSize: '7.9pt',
+                          lineHeight: 1.28,
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, color: row.isInti ? '#0F766E' : '#1B365D', fontFamily: r1Font }}>{row.stage}</div>
+                        {row.durasi && <div style={{ fontSize: '7.5pt', color: '#475569', fontFamily: r1Font }}>({row.durasi})</div>}
                       </td>
-                      <td>
+                      <td
+                        style={{
+                          width: '70%',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#ffffff',
+                          color: '#1e293b',
+                          padding: '4px 6px',
+                          verticalAlign: 'top',
+                          fontFamily: r1Font,
+                          fontSize: '7.9pt',
+                          lineHeight: 1.28,
+                        }}
+                      >
                         {row.bullets.map((b, bIdx) => (
-                          <div key={bIdx} style={{ marginBottom: bIdx < row.bullets.length - 1 ? '3px' : 0, textAlign: 'justify' }}>
+                          <div key={bIdx} style={{ marginBottom: bIdx < row.bullets.length - 1 ? '3px' : 0, textAlign: 'justify', fontFamily: r1Font }}>
                             <strong style={{ color: row.isInti ? '#0F766E' : '#1B365D' }}>&bull; {b.title}{b.dur}:</strong> {b.desc}
                           </div>
                         ))}
                       </td>
-                      <td className="r1-prinsip">{row.prinsip}</td>
+                      <td
+                        className="r1-prinsip"
+                        style={{
+                          width: '13%',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#ffffff',
+                          color: '#0F766E',
+                          fontStyle: 'italic',
+                          fontWeight: 600,
+                          textAlign: 'center',
+                          verticalAlign: 'middle',
+                          padding: '4px 5px',
+                          fontFamily: r1Font,
+                          fontSize: '7.6pt',
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        {row.prinsip}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
 
               {/* 5. III. Asesmen Pembelajaran & Tindak Lanjut (Grid 2 Kolom) */}
-              <div className="r1-sec-bar">III. ASESMEN PEMBELAJARAN &amp; TINDAK LANJUT</div>
-              <table className="r1-assess" style={{ tableLayout: 'fixed' }}>
+              <table
+                className="r1-sec-bar"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginTop: '6px', marginBottom: '4px' }}
+              >
+                <tbody>
+                  <tr>
+                    <td style={r1SecBarTdStyle}>
+                      III. ASESMEN PEMBELAJARAN &amp; TINDAK LANJUT
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <table
+                className="r1-assess"
+                cellSpacing={0}
+                cellPadding={0}
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  tableLayout: 'fixed',
+                  border: '1px solid #cbd5e1',
+                  marginBottom: '7px',
+                  fontFamily: r1Font,
+                  fontSize: '7.9pt',
+                }}
+              >
                 <colgroup>
                   <col style={{ width: '50%' }} />
                   <col style={{ width: '50%' }} />
                 </colgroup>
                 <tbody>
                   <tr>
-                    <td style={{ backgroundColor: '#ffffff' }}>
-                      <div style={{ fontWeight: 800, color: '#1B365D', fontSize: '7.9pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                    <td style={{ width: '50%', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', padding: '5px 7px', verticalAlign: 'top', fontFamily: r1Font, fontSize: '7.9pt', lineHeight: 1.28, color: '#1e293b' }}>
+                      <div style={{ fontWeight: 800, color: '#1B365D', fontSize: '7.8pt', marginBottom: '4px', textTransform: 'uppercase', fontFamily: r1Font }}>
                         ASESMEN (DIAGNOSTIK &bull; FORMATIF &bull; SUMATIF)
                       </div>
-                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify', fontFamily: r1Font }}>
                         <strong>&bull; Diagnostik (Awal):</strong> {diagSummary}
                       </div>
-                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify', fontFamily: r1Font }}>
                         <strong>&bull; Formatif (Proses):</strong> {formSummary}
                       </div>
-                      <div style={{ textAlign: 'justify' }}>
+                      <div style={{ textAlign: 'justify', fontFamily: r1Font }}>
                         <strong>&bull; Sumatif (Akhir):</strong> {sumSummary}
                       </div>
                     </td>
-                    <td style={{ backgroundColor: '#FFFBEB' }}>
-                      <div style={{ fontWeight: 800, color: '#B45309', fontSize: '7.9pt', marginBottom: '4px', textTransform: 'uppercase' }}>
+                    <td style={{ width: '50%', border: '1px solid #cbd5e1', backgroundColor: '#FFFBEB', padding: '5px 7px', verticalAlign: 'top', fontFamily: r1Font, fontSize: '7.9pt', lineHeight: 1.28, color: '#1e293b' }}>
+                      <div style={{ fontWeight: 800, color: '#B45309', fontSize: '7.8pt', marginBottom: '4px', textTransform: 'uppercase', fontFamily: r1Font }}>
                         TINDAK LANJUT &amp; MEDIA BELAJAR
                       </div>
-                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify', fontFamily: r1Font }}>
                         <strong>&bull; Remedial:</strong> {remSummary}
                       </div>
-                      <div style={{ marginBottom: '3px', textAlign: 'justify' }}>
+                      <div style={{ marginBottom: '3px', textAlign: 'justify', fontFamily: r1Font }}>
                         <strong>&bull; Pengayaan:</strong> {pengSummary}
                       </div>
-                      <div style={{ textAlign: 'justify' }}>
+                      <div style={{ textAlign: 'justify', fontFamily: r1Font }}>
                         <strong>&bull; Media &amp; Sumber:</strong> {mediaList}.
                       </div>
                     </td>
@@ -1864,22 +2070,27 @@ export const DocumentPreview = ({
 
               {/* 6. Blok Pengesahan (2 Kolom Compact, break-inside: avoid) */}
               {isModulComplete && (
-                <table className="r1-sig borderless-layout sig-block">
+                <table
+                  className="r1-sig borderless-layout sig-block"
+                  cellSpacing={0}
+                  cellPadding={0}
+                  style={{ width: '100%', borderCollapse: 'collapse', border: 'none', marginTop: '6px', fontFamily: r1Font, fontSize: '8pt', lineHeight: 1.25 }}
+                >
                   <tbody>
                     <tr>
-                      <td style={{ width: '50%' }}>
+                      <td style={{ width: '50%', border: 'none', padding: '2px 6px', textAlign: 'center', verticalAlign: 'top', fontFamily: r1Font, fontSize: '8pt', lineHeight: 1.25 }}>
                         Mengetahui,<br />
                         <strong>Kepala Sekolah</strong>
                         <br /><br /><br />
                         <strong style={{ textDecoration: 'underline' }}>{formData.kepalaSekolah || '...........................'}</strong><br />
-                        <span style={{ fontSize: '7.8pt', color: '#475569' }}>NIP. {formData.nipKepalaSekolah || '-'}</span>
+                        <span style={{ fontSize: '7.7pt', color: '#475569' }}>NIP. {formData.nipKepalaSekolah || '-'}</span>
                       </td>
-                      <td style={{ width: '50%' }}>
+                      <td style={{ width: '50%', border: 'none', padding: '2px 6px', textAlign: 'center', verticalAlign: 'top', fontFamily: r1Font, fontSize: '8pt', lineHeight: 1.25 }}>
                         &nbsp;<br />
                         <strong>Guru Mata Pelajaran</strong>
                         <br /><br /><br />
                         <strong style={{ textDecoration: 'underline' }}>{formData.namaPenyusun || '...........................'}</strong><br />
-                        <span style={{ fontSize: '7.8pt', color: '#475569' }}>NIP. {formData.nipPenyusun || '-'}</span>
+                        <span style={{ fontSize: '7.7pt', color: '#475569' }}>NIP. {formData.nipPenyusun || '-'}</span>
                       </td>
                     </tr>
                   </tbody>
