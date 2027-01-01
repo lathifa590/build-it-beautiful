@@ -264,14 +264,28 @@ export const LAYOUT_THEME_CSS = `
 }
 
 /* === LAYOUT 3: DUAL-MODE (GURU: Slate #1E293B + Forest #166534 | SISWA: Sky #0369A1 + Amber #D97706) === */
-.fmt-dual-mode.dual-guru { font-family: 'Segoe UI', Arial, sans-serif !important; font-size: 10pt; color: #0f172a; line-height: 1.45; }
-.fmt-dual-mode.dual-siswa { font-family: 'Calibri', Arial, sans-serif !important; font-size: 11pt; color: #0f172a; line-height: 1.6; }
-.fmt-dual-mode.dual-guru .dm-sec-head {
+.fmt-dual-mode.dual-guru,
+.fmt-dual-mode .dual-guru-zone {
+  font-family: 'Segoe UI', Arial, sans-serif !important;
+  font-size: 10pt;
+  color: #0f172a;
+  line-height: 1.45;
+}
+.fmt-dual-mode.dual-siswa,
+.fmt-dual-mode .dual-siswa-zone {
+  font-family: 'Calibri', Arial, sans-serif !important;
+  font-size: 11pt;
+  color: #0f172a;
+  line-height: 1.6;
+}
+.fmt-dual-mode.dual-guru .dm-sec-head,
+.fmt-dual-mode .dual-guru-zone .dm-sec-head {
   font-size: 10.5pt; font-weight: 800; color: #166534; text-transform: uppercase;
   border-left: 4px solid #166534; padding: 2px 0 2px 9px;
   border-bottom: 1px solid #cbd5e1; margin: 14px 0 6px 0;
 }
-.fmt-dual-mode.dual-siswa .dm-sec-head {
+.fmt-dual-mode.dual-siswa .dm-sec-head,
+.fmt-dual-mode .dual-siswa-zone .dm-sec-head {
   font-size: 11.5pt; font-weight: 800; color: #0369A1; text-transform: uppercase;
   border-left: 4px solid #0369A1; padding: 2px 0 2px 10px;
   border-bottom: 1.5px solid #bae6fd; margin: 16px 0 8px 0;
@@ -285,40 +299,104 @@ export const LAYOUT_THEME_CSS = `
 }
 .fmt-dual-mode table.dm-id-table td {
   border: none !important; border-bottom: 1px solid #e2e8f0 !important;
-  padding: 4px 8px !important; vertical-align: top; background: #ffffff;
+  padding: 4px 8px !important; vertical-align: top; background: #ffffff !important;
 }
 .fmt-dual-mode table.dm-kv-table {
   width: 100%; border-collapse: collapse; border: none !important; margin-bottom: 12px;
 }
 .fmt-dual-mode table.dm-kv-table td {
   border: none !important; border-bottom: 1px solid #e2e8f0 !important;
-  padding: 4px 8px !important; vertical-align: top;
+  padding: 4px 8px !important; vertical-align: top; background: #ffffff !important;
 }
 .fmt-dual-mode table.dm-kv-table td.dm-label {
   width: 27%; font-weight: 700; color: #1E293B;
 }
-.fmt-dual-mode.dual-guru table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table) th {
-  background-color: #1E293B !important; color: #ffffff !important; border: 1px solid #1E293B !important;
+/* Mode Guru table overrides: buang warna pastel lama & border hitam pekat */
+.fmt-dual-mode.dual-guru table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]),
+.fmt-dual-mode .dual-guru-zone table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) {
+  border: 1px solid #cbd5e1 !important;
+  border-collapse: collapse !important;
 }
-.fmt-dual-mode.dual-siswa table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table) th {
+.fmt-dual-mode.dual-guru table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) th,
+.fmt-dual-mode .dual-guru-zone table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) th {
+  background-color: #1E293B !important;
+  color: #ffffff !important;
+  border: 1px solid #1E293B !important;
+  padding: 6px 8px !important;
+}
+.fmt-dual-mode.dual-guru table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) td,
+.fmt-dual-mode .dual-guru-zone table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) td {
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+.fmt-dual-mode table.dm-steps-table tr {
+  background-color: #ffffff !important;
+}
+.fmt-dual-mode table.dm-steps-table td:first-child {
+  background-color: #F1F5F9 !important;
+  color: #1E293B !important;
+  font-weight: 700 !important;
+}
+.fmt-dual-mode table.dm-steps-table td[colspan] {
+  background-color: #F0FDF4 !important;
+  color: #166534 !important;
+  border-left: 4px solid #166534 !important;
+  font-weight: 800 !important;
+}
+.fmt-dual-mode table.dm-steps-table div[style*="background"] {
+  background-color: #F0FDF4 !important;
+  border: 1px solid #bbf7d0 !important;
+  border-left: 3px solid #166534 !important;
+  color: #1E293B !important;
+}
+/* Mode Siswa table overrides */
+.fmt-dual-mode.dual-siswa table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not(.dm-student-strip):not([role="presentation"]) th {
   background-color: #0369A1 !important; color: #ffffff !important; border: 1px solid #0369A1 !important;
 }
-.fmt-dual-mode table.dm-banner-table,
+.fmt-dual-mode.dual-siswa table:not(.dm-id-table):not(.dm-kv-table):not(.borderless-layout):not(.dm-banner-table):not(.dm-student-strip):not([role="presentation"]) td {
+  border: 1px solid #bae6fd !important;
+}
+/* Pastikan dual-guru-zone di dalam tab Soal tetap menang atas dual-siswa */
+.fmt-dual-mode.dual-siswa .dual-guru-zone table:not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) th {
+  background-color: #1E293B !important; color: #ffffff !important; border: 1px solid #1E293B !important;
+}
+.fmt-dual-mode.dual-siswa .dual-guru-zone table:not(.borderless-layout):not(.dm-banner-table):not([role="presentation"]) td {
+  border: 1px solid #cbd5e1 !important; background-color: #ffffff !important; color: #0f172a !important;
+}
+.fmt-dual-mode table.dm-banner-table {
+  width: 100%; border-collapse: collapse; margin-bottom: 12px;
+}
 .fmt-dual-mode table.dm-banner-table td { border: none !important; }
 .fmt-dual-mode .dm-student-strip {
   width: 100%; border-collapse: collapse; border: 1.5px solid #0369A1 !important;
-  background-color: #F0F9FF; margin: 10px 0 16px 0;
+  background-color: #ffffff !important; margin: 10px 0 16px 0;
 }
 .fmt-dual-mode .dm-student-strip td {
-  border: 1px solid #bae6fd !important; padding: 8px 10px !important;
-  font-size: 10.5pt; font-weight: 600; color: #0c4a6e;
+  border: 1px solid #0369A1 !important; padding: 8px 10px !important;
+  font-size: 10.5pt; font-weight: 600; color: #0c4a6e !important;
+  background-color: #ffffff !important;
+}
+.fmt-dual-mode .dm-reading-card {
+  border: 1px solid #bae6fd !important;
+  border-left: 4px solid #0369A1 !important;
+  background-color: #F0F9FF !important;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.fmt-dual-mode .dm-amber-card {
+  border: 1px solid #fde68a !important;
+  border-left: 4px solid #D97706 !important;
+  background-color: #FFFBEB !important;
+  padding: 12px 14px;
+  margin-bottom: 12px;
 }
 .fmt-dual-mode .dm-answer-box {
-  border: 1px dashed #64748b !important; background-color: #ffffff;
+  border: 1px dashed #64748b !important; background-color: #ffffff !important;
   padding: 10px 12px; margin-top: 8px; border-radius: 4px;
 }
 .fmt-dual-mode .dm-dotted-line {
-  border-bottom: 1px dotted #94a3b8; height: 24px; width: 100%;
+  border-bottom: 1px dotted #94a3b8 !important; height: 26px; width: 100%;
 }
 
 /* === LAYOUT: RINGKASAN 1 HALAMAN (Compact A4 — Navy #1B365D & Deep Teal #0F766E) === */

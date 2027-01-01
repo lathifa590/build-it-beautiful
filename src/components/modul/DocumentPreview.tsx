@@ -1058,6 +1058,112 @@ export const DocumentPreview = ({
     };
   };
 
+  // Helper banner konsisten untuk layout Dual-Mode (Mode Guru vs Lembar Siswa)
+  const renderDualModeBanner = (opts: {
+    mode: 'guru' | 'siswa';
+    eyebrow: string;
+    title: string;
+    subtitle?: string;
+  }) => {
+    const isSiswa = opts.mode === 'siswa';
+    const borderCol = isSiswa ? '#0369A1' : '#1E293B';
+    const accentCol = isSiswa ? '#0369A1' : '#166534';
+    const bgLeft = isSiswa ? '#F0F9FF' : '#F1F5F9';
+    const titleCol = isSiswa ? '#0C4A6E' : '#1E293B';
+    return (
+      <table
+        className="dm-banner-table"
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          marginBottom: '12px',
+          border: `1.5px solid ${borderCol}`,
+        }}
+      >
+        <tbody>
+          <tr>
+            <td
+              style={{
+                border: 'none',
+                borderLeft: `5px solid ${accentCol}`,
+                backgroundColor: bgLeft,
+                padding: '12px 14px',
+                width: '78%',
+                verticalAlign: 'middle',
+              }}
+            >
+              <div style={{ fontSize: '9pt', fontWeight: 700, color: accentCol, marginBottom: '2px' }}>
+                {opts.eyebrow}
+              </div>
+              <h2
+                style={{
+                  fontSize: isSiswa ? '14pt' : '13pt',
+                  fontWeight: 800,
+                  margin: 0,
+                  color: titleCol,
+                  textTransform: 'uppercase',
+                }}
+              >
+                {opts.title}
+              </h2>
+              {opts.subtitle && (
+                <div style={{ fontSize: '9.5pt', color: '#334155', marginTop: '2px', fontStyle: isSiswa ? 'italic' : 'normal' }}>
+                  {opts.subtitle}
+                </div>
+              )}
+            </td>
+            <td
+              style={{
+                border: 'none',
+                backgroundColor: accentCol,
+                color: '#ffffff',
+                textAlign: 'center',
+                verticalAlign: 'middle',
+                width: '22%',
+                padding: '10px',
+                fontWeight: 800,
+                fontSize: '9.5pt',
+                letterSpacing: '0.06em',
+              }}
+            >
+              {isSiswa ? (
+                <>
+                  LEMBAR
+                  <br />
+                  SISWA
+                </>
+              ) : (
+                <>
+                  MODE
+                  <br />
+                  GURU
+                </>
+              )}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    );
+  };
+
+  const renderDualStudentStrip = () => (
+    <table className="dm-student-strip" style={{ width: '100%', borderCollapse: 'collapse', border: '1.5px solid #0369A1', margin: '10px 0 16px 0' }}>
+      <tbody>
+        <tr>
+          <td style={{ width: '44%', border: '1px solid #0369A1', padding: '8px 10px', fontSize: '10.5pt', fontWeight: 600, color: '#0c4a6e' }}>
+            Nama : ................................................
+          </td>
+          <td style={{ width: '30%', border: '1px solid #0369A1', padding: '8px 10px', fontSize: '10.5pt', fontWeight: 600, color: '#0c4a6e' }}>
+            Kelas / No. : .......................
+          </td>
+          <td style={{ width: '26%', border: '1px solid #0369A1', padding: '8px 10px', fontSize: '10.5pt', fontWeight: 600, color: '#0c4a6e' }}>
+            Tanggal : .................
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
+
   return (
     <div
       ref={contentRef}
@@ -3069,10 +3175,11 @@ export const DocumentPreview = ({
               )
             ) : (
             <table
+              className={isDualMode ? 'dm-steps-table' : undefined}
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
-                border: '1px solid black',
+                border: isDualMode ? '1px solid #cbd5e1' : '1px solid black',
                 tableLayout: 'fixed',
               }}
             >
@@ -3082,15 +3189,24 @@ export const DocumentPreview = ({
                 <col style={{ width: '15%' }} />
               </colgroup>
               <thead>
-                <tr style={{ backgroundColor: '#e2e8f0' }}>
-                  <th colSpan={3} style={{ border: '1px solid black', padding: '8px', textAlign: 'left', fontWeight: 'bold' }}>
+                <tr style={{ backgroundColor: isDualMode ? '#1E293B' : '#e2e8f0' }}>
+                  <th
+                    colSpan={3}
+                    style={{
+                      border: isDualMode ? '1px solid #1E293B' : '1px solid black',
+                      padding: '8px',
+                      textAlign: 'left',
+                      fontWeight: 'bold',
+                      color: isDualMode ? '#ffffff' : undefined,
+                    }}
+                  >
                         XI. PENGALAMAN BELAJAR (LANGKAH PEMBELAJARAN)
                   </th>
                 </tr>
-                <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'center' }}>
-                  <th style={{ border: '1px solid black', padding: '6px' }}>TAHAP</th>
-                  <th style={{ border: '1px solid black', padding: '6px' }}>KEGIATAN & PRINSIP</th>
-                  <th style={{ border: '1px solid black', padding: '6px' }}>DURASI</th>
+                <tr style={{ backgroundColor: isDualMode ? '#1E293B' : '#f1f5f9', textAlign: 'center' }}>
+                  <th style={{ border: isDualMode ? '1px solid #1E293B' : '1px solid black', padding: '6px', color: isDualMode ? '#ffffff' : undefined }}>TAHAP</th>
+                  <th style={{ border: isDualMode ? '1px solid #1E293B' : '1px solid black', padding: '6px', color: isDualMode ? '#ffffff' : undefined }}>KEGIATAN & PRINSIP</th>
+                  <th style={{ border: isDualMode ? '1px solid #1E293B' : '1px solid black', padding: '6px', color: isDualMode ? '#ffffff' : undefined }}>DURASI</th>
                 </tr>
               </thead>
               <tbody>
@@ -3212,35 +3328,15 @@ export const DocumentPreview = ({
           {/* Header - Dual-Mode Lembar Siswa Banner OR Plain heading */}
           {isDualMode ? (
             <>
-              <table className="dm-banner-table" style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px', border: 'none' }}>
-                <tbody>
-                  <tr>
-                    <td style={{ border: 'none', borderLeft: '5px solid #0369A1', backgroundColor: '#F0F9FF', padding: '12px 14px', width: '78%', verticalAlign: 'middle' }}>
-                      <div style={{ fontSize: '9pt', fontWeight: 700, color: '#0369A1', marginBottom: '2px' }}>
-                        {formData.mataPelajaran} &bull; {formattedKelasLabel}
-                      </div>
-                      <h2 style={{ fontSize: '14pt', fontWeight: 800, margin: 0, color: '#0f172a', textTransform: 'uppercase' }}>
-                        {isEnglishSubject(formData.mataPelajaran) ? 'STUDENT WORKSHEET (LKPD)' : 'LEMBAR KERJA PESERTA DIDIK (LKPD)'}
-                      </h2>
-                      <div style={{ fontSize: '9.5pt', color: '#334155', marginTop: '2px' }}>
-                        Materi: {formData.materi || formData.subMateri || '-'}
-                      </div>
-                    </td>
-                    <td style={{ border: 'none', backgroundColor: '#0369A1', color: '#ffffff', textAlign: 'center', verticalAlign: 'middle', width: '22%', padding: '10px', fontWeight: 800, fontSize: '9.5pt', letterSpacing: '0.06em' }}>
-                      LEMBAR<br />SISWA
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <table className="dm-student-strip">
-                <tbody>
-                  <tr>
-                    <td style={{ width: '44%' }}>Nama: ................................................</td>
-                    <td style={{ width: '30%' }}>Kelas / No.: .......................</td>
-                    <td style={{ width: '26%' }}>Tanggal: .................</td>
-                  </tr>
-                </tbody>
-              </table>
+              {renderDualModeBanner({
+                mode: 'siswa',
+                eyebrow: `Pertemuan ${activePertemuanNum} — LKPD • ${formData.mataPelajaran} (${formattedKelasLabel})`,
+                title: isEnglishSubject(formData.mataPelajaran)
+                  ? 'STUDENT WORKSHEET (LKPD)'
+                  : 'LEMBAR KERJA PESERTA DIDIK',
+                subtitle: `Materi: ${formData.materi || formData.subMateri || '-'}`,
+              })}
+              {renderDualStudentStrip()}
             </>
           ) : (
             <>
@@ -3265,7 +3361,20 @@ export const DocumentPreview = ({
               >
               <div style={{ marginBottom: '24px' }}>
                 {/* Judul Aktivitas */}
-                <h3 style={{ fontWeight: 'bold', fontSize: '12pt', marginBottom: '12px' }}>
+                <h3
+                  style={
+                    isDualMode
+                      ? {
+                          fontWeight: 800,
+                          fontSize: '12pt',
+                          marginBottom: '12px',
+                          color: '#0C4A6E',
+                          borderBottom: '1.5px solid #0369A1',
+                          paddingBottom: '4px',
+                        }
+                      : { fontWeight: 'bold', fontSize: '12pt', marginBottom: '12px' }
+                  }
+                >
                   {act.judul}
                 </h3>
                 
@@ -3290,9 +3399,22 @@ export const DocumentPreview = ({
                 
                 {/* Teks Pendukung - jika ada */}
                 {act.teks_pendukung && (
-                  <div style={{ backgroundColor: '#f9fafb', padding: '12px', marginBottom: '12px' }}>
-                    <strong style={{ fontSize: '10pt', color: '#4b5563' }}>
-                      {isEnglishSubject(formData.mataPelajaran) ? '📖 Reading Text:' : '📖 Bacaan:'}
+                  <div
+                    className={isDualMode ? 'dm-reading-card' : undefined}
+                    style={
+                      isDualMode
+                        ? {
+                            backgroundColor: '#F0F9FF',
+                            border: '1px solid #bae6fd',
+                            borderLeft: '4px solid #0369A1',
+                            padding: '12px 14px',
+                            marginBottom: '12px',
+                          }
+                        : { backgroundColor: '#f9fafb', padding: '12px', marginBottom: '12px' }
+                    }
+                  >
+                    <strong style={{ fontSize: '10pt', color: isDualMode ? '#0369A1' : '#4b5563' }}>
+                      {isEnglishSubject(formData.mataPelajaran) ? 'Reading Text:' : 'Bacaan:'}
                     </strong>
                     <p style={{ textAlign: 'justify', whiteSpace: 'pre-line', marginTop: '8px', marginBottom: 0 }}>{mathFormatter(act.teks_pendukung)}</p>
                   </div>
@@ -3339,6 +3461,17 @@ export const DocumentPreview = ({
                       )}
                     </div>
                   ))
+                ) : isDualMode ? (
+                  <div className="dm-answer-box">
+                    <span style={{ color: '#0369A1', fontSize: '9.5pt', fontWeight: 700 }}>
+                      {isEnglishSubject(formData.mataPelajaran) ? 'Student Workspace:' : 'Area Kerja Siswa:'}
+                    </span>
+                    <div className="dm-dotted-line" />
+                    <div className="dm-dotted-line" />
+                    <div className="dm-dotted-line" />
+                    <div className="dm-dotted-line" />
+                    <div className="dm-dotted-line" />
+                  </div>
                 ) : (
                   <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '8px' }}>
                     <tbody>
@@ -3374,10 +3507,19 @@ export const DocumentPreview = ({
           {/* Page Break - using div for compatibility */}
           <div style={{ pageBreakBefore: 'always' }} />
           
-          {/* Main title - Plain heading */}
-          <h2 style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt', textTransform: 'uppercase', marginBottom: '24px' }}>
-            Instrumen Asesmen Pembelajaran
-          </h2>
+          {/* Main title - Dual-Mode Guru Banner OR Plain heading */}
+          {isDualMode ? (
+            renderDualModeBanner({
+              mode: 'guru',
+              eyebrow: `Pertemuan ${activePertemuanNum} — Asesmen • ${formData.mataPelajaran} (${formattedKelasLabel})`,
+              title: 'INSTRUMEN ASESMEN PEMBELAJARAN',
+              subtitle: `Materi: ${formData.materi || formData.subMateri || '-'}`,
+            })
+          ) : (
+            <h2 style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt', textTransform: 'uppercase', marginBottom: '24px' }}>
+              Instrumen Asesmen Pembelajaran
+            </h2>
+          )}
 
           {/* A. ASESMEN AWAL (Diagnostik) */}
           {asesmenData.asesmen_awal && (
@@ -3648,7 +3790,7 @@ export const DocumentPreview = ({
         // only the intended bottom border is visible.
         const answerLineTdStyle: React.CSSProperties = {
           border: 'none',
-          borderBottom: '1px solid #555',
+          borderBottom: isDualMode ? '1px dotted #94a3b8' : '1px solid #555',
           height: '28px',
           lineHeight: '28px',
           padding: 0,
@@ -3728,18 +3870,19 @@ export const DocumentPreview = ({
         const tableStyle: React.CSSProperties = {
           width: '100%',
           borderCollapse: 'collapse',
-          border: '1px solid #000',
+          border: isDualMode ? '1px solid #cbd5e1' : '1px solid #000',
           marginBottom: '16px',
         };
         const thStyle: React.CSSProperties = {
-          border: '1px solid #000',
+          border: isDualMode ? '1px solid #1E293B' : '1px solid #000',
           padding: '6px 8px',
-          backgroundColor: '#e5e7eb',
+          backgroundColor: isDualMode ? '#1E293B' : '#e5e7eb',
+          color: isDualMode ? '#ffffff' : undefined,
           fontWeight: 'bold',
           textAlign: 'left',
         };
         const tdStyle: React.CSSProperties = {
-          border: '1px solid #000',
+          border: isDualMode ? '1px solid #cbd5e1' : '1px solid #000',
           padding: '6px 8px',
           verticalAlign: 'top',
         };
@@ -3749,71 +3892,63 @@ export const DocumentPreview = ({
           data-section="soal"
           style={{ ...getSectionStyle('soal'), pageBreakBefore: 'always', marginTop: '40px' }}
         >
-          {/* Stimulus utama */}
-          {bankSoalData.stimulus && (
-            <div style={{ ...blockKeep, padding: '4px 0', marginBottom: '20px' }}>
-              <p style={{ fontWeight: 'bold', marginBottom: '8px' }}>
-                {getStimulusInstruction(isEnglishSubject(formData.mataPelajaran), getQuestionRange(soalList, null))}
-              </p>
-
-              {onUpdateStimulusImage && includeImages ? (
-                <StimulusImageGenerator
-                  prompt={bankSoalData.stimulus}
-                  imageUrl={bankSoalData.stimulus_image || null}
-                  onImageGenerated={(url) => onUpdateStimulusImage(url)}
-                  enableEnrich
-                  pertanyaan={bankSoalData.stimulus}
-                />
-              ) : (
-                bankSoalData.stimulus_image && (
-                  <img
-                    src={bankSoalData.stimulus_image}
-                    alt="Ilustrasi stimulus"
-                    style={{ maxWidth: '100%', maxHeight: '300px', marginBottom: '12px', display: 'block' }}
-                  />
-                )
-              )}
-
-              <p style={{ textAlign: 'justify', margin: 0 }}>{mathFormatter(bankSoalData.stimulus)}</p>
-            </div>
-          )}
-
-          {/* ============ LEMBAR SOAL ============ */}
-          <div data-subsection="soal-siswa">
+          {/* ============ LEMBAR SOAL (MODE SISWA) ============ */}
+          <div data-subsection="soal-siswa" className={isDualMode ? 'dual-siswa-zone' : undefined}>
             {isDualMode ? (
               <>
-                <table className="dm-banner-table" style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px', border: 'none' }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ border: 'none', borderLeft: '5px solid #0369A1', backgroundColor: '#F0F9FF', padding: '12px 14px', width: '78%', verticalAlign: 'middle' }}>
-                        <div style={{ fontSize: '9pt', fontWeight: 700, color: '#0369A1', marginBottom: '2px' }}>
-                          {formData.mataPelajaran} &bull; {formattedKelasLabel}
-                        </div>
-                        <h2 style={{ fontSize: '14pt', fontWeight: 800, margin: 0, color: '#0f172a', textTransform: 'uppercase' }}>
-                          LEMBAR SOAL EVALUASI
-                        </h2>
-                        <div style={{ fontSize: '9.5pt', color: '#334155', marginTop: '2px' }}>
-                          Materi: {formData.materi || formData.subMateri || '-'}
-                        </div>
-                      </td>
-                      <td style={{ border: 'none', backgroundColor: '#0369A1', color: '#ffffff', textAlign: 'center', verticalAlign: 'middle', width: '22%', padding: '10px', fontWeight: 800, fontSize: '9.5pt', letterSpacing: '0.06em' }}>
-                        LEMBAR<br />SISWA
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <table className="dm-student-strip">
-                  <tbody>
-                    <tr>
-                      <td style={{ width: '44%' }}>Nama: ................................................</td>
-                      <td style={{ width: '30%' }}>Kelas / No.: .......................</td>
-                      <td style={{ width: '26%' }}>Tanggal: .................</td>
-                    </tr>
-                  </tbody>
-                </table>
+                {renderDualModeBanner({
+                  mode: 'siswa',
+                  eyebrow: `Pertemuan ${activePertemuanNum} — Evaluasi • ${formData.mataPelajaran} (${formattedKelasLabel})`,
+                  title: 'LEMBAR SOAL EVALUASI',
+                  subtitle: `Materi: ${formData.materi || formData.subMateri || '-'}`,
+                })}
+                {renderDualStudentStrip()}
               </>
             ) : (
               <h2 style={sectionTitleStyle}>LEMBAR SOAL</h2>
+            )}
+
+            {/* Stimulus utama */}
+            {bankSoalData.stimulus && (
+              <div
+                className={isDualMode ? 'dm-reading-card' : undefined}
+                style={
+                  isDualMode
+                    ? {
+                        ...blockKeep,
+                        border: '1px solid #bae6fd',
+                        borderLeft: '4px solid #0369A1',
+                        backgroundColor: '#F0F9FF',
+                        padding: '12px 14px',
+                        marginBottom: '20px',
+                      }
+                    : { ...blockKeep, padding: '4px 0', marginBottom: '20px' }
+                }
+              >
+                <p style={{ fontWeight: 'bold', marginBottom: '8px', color: isDualMode ? '#0369A1' : undefined }}>
+                  {getStimulusInstruction(isEnglishSubject(formData.mataPelajaran), getQuestionRange(soalList, null))}
+                </p>
+
+                {onUpdateStimulusImage && includeImages ? (
+                  <StimulusImageGenerator
+                    prompt={bankSoalData.stimulus}
+                    imageUrl={bankSoalData.stimulus_image || null}
+                    onImageGenerated={(url) => onUpdateStimulusImage(url)}
+                    enableEnrich
+                    pertanyaan={bankSoalData.stimulus}
+                  />
+                ) : (
+                  bankSoalData.stimulus_image && (
+                    <img
+                      src={bankSoalData.stimulus_image}
+                      alt="Ilustrasi stimulus"
+                      style={{ maxWidth: '100%', maxHeight: '300px', marginBottom: '12px', display: 'block' }}
+                    />
+                  )
+                )}
+
+                <p style={{ textAlign: 'justify', margin: 0 }}>{mathFormatter(bankSoalData.stimulus)}</p>
+              </div>
             )}
 
             {soalList.map((s: SoalItem, i: number) => {
@@ -3992,9 +4127,22 @@ export const DocumentPreview = ({
           {/* ============ PAGE BREAK ============ */}
           <div style={{ pageBreakBefore: 'always', breakBefore: 'page' }} />
 
-          {/* ============ KISI-KISI / ANALISIS BUTIR SOAL ============ */}
-          <div data-subsection="soal-kisi" style={{ marginTop: '24px' }}>
-            <h2 style={sectionTitleStyle}>KISI-KISI / ANALISIS BUTIR SOAL</h2>
+          {/* ============ KISI-KISI / ANALISIS BUTIR SOAL (MODE GURU) ============ */}
+          <div
+            data-subsection="soal-kisi"
+            className={isDualMode ? 'dual-guru-zone' : undefined}
+            style={{ marginTop: '24px' }}
+          >
+            {isDualMode ? (
+              renderDualModeBanner({
+                mode: 'guru',
+                eyebrow: `Pertemuan ${activePertemuanNum} — Pegangan Guru • ${formData.mataPelajaran}`,
+                title: 'KISI-KISI / ANALISIS BUTIR SOAL',
+                subtitle: `Materi: ${formData.materi || formData.subMateri || '-'}`,
+              })
+            ) : (
+              <h2 style={sectionTitleStyle}>KISI-KISI / ANALISIS BUTIR SOAL</h2>
+            )}
             <table style={tableStyle}>
               <thead>
                 <tr>
@@ -4019,12 +4167,27 @@ export const DocumentPreview = ({
             </table>
           </div>
 
-          {/* ============ KUNCI JAWABAN & PEMBAHASAN ============ */}
-          <div data-subsection="soal-guru" style={{ marginTop: '24px' }}>
-            <h2 style={sectionTitleStyle}>KUNCI JAWABAN DAN PEMBAHASAN</h2>
-            <p style={{ fontSize: '10pt', color: '#4b5563', margin: '0 0 12px 0', textAlign: 'center' }}>
-              (Dokumen ini adalah pegangan guru, tidak untuk dibagikan kepada siswa)
-            </p>
+          {/* ============ KUNCI JAWABAN & PEMBAHASAN (MODE GURU) ============ */}
+          <div
+            data-subsection="soal-guru"
+            className={isDualMode ? 'dual-guru-zone' : undefined}
+            style={{ marginTop: '24px', pageBreakBefore: isDualMode ? 'always' : undefined }}
+          >
+            {isDualMode ? (
+              renderDualModeBanner({
+                mode: 'guru',
+                eyebrow: `Pertemuan ${activePertemuanNum} — Pegangan Guru • ${formData.mataPelajaran}`,
+                title: 'KUNCI JAWABAN DAN PEMBAHASAN',
+                subtitle: 'Dokumen khusus pegangan guru, tidak untuk dibagikan kepada siswa',
+              })
+            ) : (
+              <>
+                <h2 style={sectionTitleStyle}>KUNCI JAWABAN DAN PEMBAHASAN</h2>
+                <p style={{ fontSize: '10pt', color: '#4b5563', margin: '0 0 12px 0', textAlign: 'center' }}>
+                  (Dokumen ini adalah pegangan guru, tidak untuk dibagikan kepada siswa)
+                </p>
+              </>
+            )}
 
             {/* --- Kunci Objektif (Pilihan Ganda) --- */}
             {soalList.some((s) => classifySoal(s) === 'pg') && (
@@ -4254,17 +4417,26 @@ export const DocumentPreview = ({
           {/* Page Break - using div for compatibility */}
           <div style={{ pageBreakBefore: 'always' }} />
           
-          {/* 1. HEADER - Natural heading */}
-          <h2 style={{ 
-            textAlign: 'center', 
-            fontWeight: 'bold', 
-            fontSize: '18pt', 
-            color: '#CC5526',
-            textTransform: 'uppercase',
-            marginBottom: '24px'
-          }}>
-            📚 {materiData.judul_materi}
-          </h2>
+          {/* 1. HEADER - Dual-Mode Lembar Siswa Banner OR Natural heading */}
+          {isDualMode ? (
+            renderDualModeBanner({
+              mode: 'siswa',
+              eyebrow: `Pertemuan ${activePertemuanNum} — Bahan Bacaan • ${formData.mataPelajaran} (${formattedKelasLabel})`,
+              title: materiData.judul_materi,
+              subtitle: `Materi: ${formData.materi || formData.subMateri || '-'}`,
+            })
+          ) : (
+            <h2 style={{ 
+              textAlign: 'center', 
+              fontWeight: 'bold', 
+              fontSize: '18pt', 
+              color: '#CC5526',
+              textTransform: 'uppercase',
+              marginBottom: '24px'
+            }}>
+              📚 {materiData.judul_materi}
+            </h2>
+          )}
           
           {/* Header image ilustrasi */}
           {onUpdateMateriImage && includeImages ? (
@@ -4332,23 +4504,36 @@ export const DocumentPreview = ({
               currentContent={sec}
               onEdit={handleOpenEditor('materi')}
             >
-            <div style={{ 
-              border: '1px solid #E5E7EB', 
-              borderRadius: '8px', 
-              padding: '16px', 
-              marginBottom: '20px' 
-            }}>
+            <div
+              style={
+                isDualMode
+                  ? {
+                      border: '1px solid #bae6fd',
+                      borderLeft: '4px solid #0369A1',
+                      borderRadius: '6px',
+                      padding: '16px',
+                      marginBottom: '20px',
+                      backgroundColor: '#ffffff',
+                    }
+                  : {
+                      border: '1px solid #E5E7EB',
+                      borderRadius: '8px',
+                      padding: '16px',
+                      marginBottom: '20px',
+                    }
+              }
+            >
               {/* Card Header with Badge Number */}
               <div style={{ 
                 marginBottom: '12px',
                 paddingBottom: '8px',
-                borderBottom: '2px solid #CC5526',
+                borderBottom: isDualMode ? '1.5px solid #0369A1' : '2px solid #CC5526',
                 display: 'flex',
                 alignItems: 'center'
               }}>
                 <span style={{
                   display: 'inline-block',
-                  backgroundColor: '#CC5526',
+                  backgroundColor: isDualMode ? '#0369A1' : '#CC5526',
                   color: 'white',
                   width: '24px',
                   height: '24px',
@@ -4363,7 +4548,7 @@ export const DocumentPreview = ({
                   {i + 1}
                 </span>
                 <span style={{ 
-                  color: '#CC5526', 
+                  color: isDualMode ? '#0C4A6E' : '#CC5526', 
                   fontWeight: 'bold', 
                   fontSize: '13pt' 
                 }}>
@@ -4396,15 +4581,29 @@ export const DocumentPreview = ({
               {sec.poin_utama ? (
                 <>
                   {/* Highlight Box - Poin Utama with Left Border Accent */}
-                  <div style={{ 
-                    borderLeft: '4px solid #CC5526',
-                    backgroundColor: '#FFF7ED', 
-                    padding: '12px 14px', 
-                    marginBottom: '12px',
-                    borderRadius: '0 6px 6px 0'
-                  }}>
+                  <div
+                    className={isDualMode ? 'dm-reading-card' : undefined}
+                    style={
+                      isDualMode
+                        ? {
+                            border: '1px solid #bae6fd',
+                            borderLeft: '4px solid #0369A1',
+                            backgroundColor: '#F0F9FF',
+                            padding: '12px 14px',
+                            marginBottom: '12px',
+                            color: '#0C4A6E',
+                          }
+                        : {
+                            borderLeft: '4px solid #CC5526',
+                            backgroundColor: '#FFF7ED',
+                            padding: '12px 14px',
+                            marginBottom: '12px',
+                            borderRadius: '0 6px 6px 0',
+                          }
+                    }
+                  >
                     <span style={{ fontWeight: '600', fontSize: '11pt' }}>
-                      🎯 {mathFormatter(sec.poin_utama)}
+                      {isDualMode ? mathFormatter(sec.poin_utama) : <>🎯 {mathFormatter(sec.poin_utama)}</>}
                     </span>
                   </div>
 
@@ -4416,13 +4615,26 @@ export const DocumentPreview = ({
 
                   {/* Example Box - Contoh Konkret / Bedah Teks */}
                   {sec.contoh_konkret && (
-                    <div style={{ 
-                      backgroundColor: '#F3F4F6', 
-                      padding: '12px 14px', 
-                      marginBottom: '8px',
-                      borderRadius: '6px',
-                    }}>
-                      <div style={{ fontWeight: '600', marginBottom: '6px' }}>
+                    <div
+                      className={isDualMode ? 'dm-amber-card' : undefined}
+                      style={
+                        isDualMode
+                          ? {
+                              border: '1px solid #fde68a',
+                              borderLeft: '4px solid #D97706',
+                              backgroundColor: '#FFFBEB',
+                              padding: '12px 14px',
+                              marginBottom: '8px',
+                            }
+                          : {
+                              backgroundColor: '#F3F4F6',
+                              padding: '12px 14px',
+                              marginBottom: '8px',
+                              borderRadius: '6px',
+                            }
+                      }
+                    >
+                      <div style={{ fontWeight: '700', marginBottom: '6px', color: isDualMode ? '#B45309' : undefined }}>
                         {sec.sub_judul?.toLowerCase().includes('model teks') ? 'Analisis Struktur:' : 'Bedah Contoh:'}
                       </div>
                       <div 
@@ -4462,11 +4674,24 @@ export const DocumentPreview = ({
           
           {/* 4. FAKTA UNIK - Natural heading + highlighted paragraph */}
           {materiData.fakta_unik && (
-            <div style={{ marginTop: '24px' }}>
-              <h3 style={{ fontWeight: 'bold', fontSize: '14pt', marginBottom: '8px' }}>
+            <div
+              className={isDualMode ? 'dm-amber-card' : undefined}
+              style={
+                isDualMode
+                  ? {
+                      marginTop: '24px',
+                      border: '1px solid #fde68a',
+                      borderLeft: '4px solid #D97706',
+                      backgroundColor: '#FFFBEB',
+                      padding: '12px 14px',
+                    }
+                  : { marginTop: '24px' }
+              }
+            >
+              <h3 style={{ fontWeight: 'bold', fontSize: isDualMode ? '12pt' : '14pt', marginBottom: '8px', color: isDualMode ? '#B45309' : undefined }}>
                 Tahukah Kamu?
               </h3>
-              <p style={{ textAlign: 'left', lineHeight: '1.8', backgroundColor: '#FEFCE8', padding: '12px' }}>
+              <p style={{ textAlign: 'left', lineHeight: '1.8', backgroundColor: isDualMode ? 'transparent' : '#FEFCE8', padding: isDualMode ? 0 : '12px', margin: 0 }}>
                 {mathFormatter(materiData.fakta_unik)}
               </p>
             </div>
@@ -4523,22 +4748,31 @@ export const DocumentPreview = ({
           data-section="tindakLanjut"
           style={{ ...getSectionStyle('tindakLanjut'), pageBreakBefore: 'always', marginTop: '40px' }}
         >
-          <h2 style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt', marginBottom: '20px', textTransform: 'uppercase' }}>Refleksi & Tindak Lanjut</h2>
+          {isDualMode ? (
+            renderDualModeBanner({
+              mode: 'guru',
+              eyebrow: `Pertemuan ${activePertemuanNum} — Tindak Lanjut • ${formData.mataPelajaran} (${formattedKelasLabel})`,
+              title: 'REFLEKSI & TINDAK LANJUT',
+              subtitle: `Materi: ${formData.materi || formData.subMateri || '-'}`,
+            })
+          ) : (
+            <h2 style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt', marginBottom: '20px', textTransform: 'uppercase' }}>Refleksi & Tindak Lanjut</h2>
+          )}
           <EditableSection
             sectionId="remedial"
             sectionLabel="Remedial"
             currentContent={tindakLanjutData.remedial}
             onEdit={handleOpenEditor('tindakLanjut')}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black', marginBottom: '16px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: isDualMode ? '1px solid #cbd5e1' : '1px solid black', marginBottom: '16px' }}>
               <thead>
-                <tr style={{ backgroundColor: '#fecaca' }}>
-                  <th style={{ border: '1px solid black', padding: '12px' }}>Remedial</th>
+                <tr style={{ backgroundColor: isDualMode ? '#1E293B' : '#fecaca' }}>
+                  <th style={{ border: isDualMode ? '1px solid #1E293B' : '1px solid black', padding: '10px 12px', color: isDualMode ? '#ffffff' : undefined, textAlign: isDualMode ? 'left' : 'center' }}>Remedial</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td style={{ border: '1px solid black', padding: '16px', verticalAlign: 'top' }}>
+                  <td style={{ border: isDualMode ? '1px solid #cbd5e1' : '1px solid black', padding: '14px 16px', verticalAlign: 'top' }}>
                     {formatRichText(tindakLanjutData.remedial)}
                   </td>
                 </tr>
@@ -4551,15 +4785,15 @@ export const DocumentPreview = ({
             currentContent={tindakLanjutData.pengayaan}
             onEdit={handleOpenEditor('tindakLanjut')}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid black' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: isDualMode ? '1px solid #cbd5e1' : '1px solid black' }}>
               <thead>
-                <tr style={{ backgroundColor: '#d1fae5' }}>
-                  <th style={{ border: '1px solid black', padding: '12px' }}>Pengayaan</th>
+                <tr style={{ backgroundColor: isDualMode ? '#1E293B' : '#d1fae5' }}>
+                  <th style={{ border: isDualMode ? '1px solid #1E293B' : '1px solid black', padding: '10px 12px', color: isDualMode ? '#ffffff' : undefined, textAlign: isDualMode ? 'left' : 'center' }}>Pengayaan</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td style={{ border: '1px solid black', padding: '16px', verticalAlign: 'top' }}>
+                  <td style={{ border: isDualMode ? '1px solid #cbd5e1' : '1px solid black', padding: '14px 16px', verticalAlign: 'top' }}>
                     {formatRichText(tindakLanjutData.pengayaan)}
                   </td>
                 </tr>
