@@ -460,6 +460,11 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
     [],
   );
 
+  const v2Aktif =
+    pertemuanV2.result.pertemuan.find((p) => p.id === v2ActivePertemuanId) ??
+    pertemuanV2.result.pertemuan.find((p) => p.id === meetingId) ??
+    pertemuanV2.result.pertemuan[0];
+
   const handleApplyAuditPatches = useCallback(
     (patches: AuditFixPatch[]) => {
       if (!v2Aktif || patches.length === 0) return;
@@ -559,11 +564,6 @@ export const WorkspaceMeetingEditor: React.FC<WorkspaceMeetingEditorProps> = ({
       } : null);
     }
   }, [cloudProfiles, formData, workspace.id]);
-
-  const v2Aktif =
-    pertemuanV2.result.pertemuan.find((p) => p.id === v2ActivePertemuanId) ??
-    pertemuanV2.result.pertemuan.find((p) => p.id === meetingId) ??
-    pertemuanV2.result.pertemuan[0];
 
   const handleGenerateSoal = () => {
     if (!v2Aktif) return;
