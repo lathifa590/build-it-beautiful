@@ -157,4 +157,41 @@ describe('rpp-audit-fix (Tahap 3: Perbaiki & Perbaiki yang dipilih)', () => {
     expect((aktPatch?.newValue as any[])[0].image).toBe('data:image/png;base64,ABC123');
     expect((aktPatch?.newValue as any[])[0].instruksi).toBe('Diskusikan Danau Toba');
   });
+
+  it('parseFixPatchesFromResponse tetap mencocokkan key tanpa prefiks tab:: (mis. asesmen_akhir.soal)', () => {
+    const form = makeForm();
+    const pertemuan = makePertemuan();
+    const sections = extractTargetSectionsForFindings(
+      [
+        {
+          id: 'f-asesmen',
+          source: 'ai',
+          severity: 'penting',
+          status: 'salah',
+          bagian: 'Asesmen — Asesmen Akhir',
+          kutipan: '',
+          masalah: 'TP3 belum diukur di asesmen akhir.',
+          saran: 'Tambahkan soal baru.',
+          targets: [{ tab: 'asesmen' }],
+        },
+      ],
+      pertemuan,
+      form,
+    );
+
+    const patches = parseFixPatchesFromResponse(
+      {
+        'asesmen_akhir.soal': [
+          { no: 1, pertanyaan: 'Q1', kunci_jawaban: 'A1', skor: 50 },
+          { no: 2, pertanyaan: 'Q2 baru untuk TP3', kunci_jawaban: 'A2', skor: 50 },
+        ],
+      },
+      sections,
+    );
+
+    expect(patches).toHaveLength(1);
+    expect(patches[0].key).toBe('asesmen::asesmen_akhir.soal');
+    expect(patches[0].tab).toBe('asesmen');
+    expect((patches[0].newValue as any[]).length).toBe(2);
+  });
 });

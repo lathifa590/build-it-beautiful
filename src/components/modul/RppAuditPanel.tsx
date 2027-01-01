@@ -131,8 +131,10 @@ export const RppAuditPanel = ({
 }: RppAuditPanelProps) => {
   const [report, setReport] = useState<AuditReport | null>(null);
   const [ignoredIds, setIgnoredIds] = useState<string[]>([]);
+  const [fixedIds, setFixedIds] = useState<string[]>([]);
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
   const [showIgnored, setShowIgnored] = useState(false);
+  const [showFixed, setShowFixed] = useState(false);
   const [isRunningAi, setIsRunningAi] = useState(false);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -159,6 +161,7 @@ export const RppAuditPanel = ({
     if (!pertemuan?.id) {
       setReport(null);
       setIgnoredIds([]);
+      setFixedIds([]);
       setSelectedIds([]);
       setPendingFix(null);
       setFixError(null);
@@ -168,9 +171,11 @@ export const RppAuditPanel = ({
     if (persisted) {
       setReport(persisted.report);
       setIgnoredIds(persisted.ignoredIds);
+      setFixedIds(persisted.fixedIds ?? []);
     } else {
       setReport(null);
       setIgnoredIds([]);
+      setFixedIds([]);
     }
     setSelectedIds([]);
     setPendingFix(null);
@@ -179,22 +184,28 @@ export const RppAuditPanel = ({
 
   const isStale = Boolean(report && liveFingerprint && report.fingerprint !== liveFingerprint);
 
+  const dismissedIds = useMemo(() => [...ignoredIds, ...fixedIds], [ignoredIds, fixedIds]);
+
   const verdict: AuditVerdict = useMemo(() => {
     if (!report) return 'baru_dicek_sebagian';
-    return computeAuditVerdict(report, ignoredIds);
-  }, [report, ignoredIds]);
+    return computeAuditVerdict(report, dismissedIds);
+  }, [report, dismissedIds]);
 
   const counts = useMemo(() => {
     const ignoredSet = new Set(ignoredIds);
-    const active = (report?.findings ?? []).filter((f) => !ignoredSet.has(f.id));
+    const fixedSet = new Set(fixedIds);
+    const active = (report?.findings ?? []).filter(
+      (f) => !ignoredSet.has(f.id) && !fixedSet.has(f.id),
+    );
     return {
       kritis: active.filter((f) => f.severity === 'kritis').length,
       penting: active.filter((f) => f.severity === 'penting').length,
       saran: active.filter((f) => f.severity === 'saran').length,
       totalActive: active.length,
       totalIgnored: (report?.findings ?? []).filter((f) => ignoredSet.has(f.id)).length,
+      totalFixed: (report?.findings ?? []).filter((f) => fixedSet.has(f.id)).length,
     };
-  }, [report, ignoredIds]);
+  }, [report, ignoredIds, fixedIds]);
 
   // Laporkan ringkasan ke parent (untuk badge di tombol "Audit")
   useEffect(() => {
@@ -237,14 +248,15 @@ export const RppAuditPanel = ({
       findings: [...l1Findings, ...existingAiFindings],
     };
 
-    // Pertahankan ignoredIds yang masih relevan dengan temuan saat ini
+    // Pertahankan ignoredIds yang masih relevan dengan temuan saat ini; reset fixedIds karena dokumen sudah dicek ulang
     const validIds = new Set(nextReport.findings.map((f) => f.id));
     const nextIgnored = ignoredIds.filter((id) => validIds.has(id));
 
     setReport(nextReport);
     setIgnoredIds(nextIgnored);
+    setFixedIds([]);
     setAiNotice(null);
-    savePersistedAudit(pertemuan.id, { report: nextReport, ignoredIds: nextIgnored });
+    savePersistedAudit(pertemuan.id, { report: nextReport, ignoredIds: nextIgnored, fixedIds: [] });
   };
 
   const handleRunDeepAiAudit = async () => {
@@ -364,10 +376,11 @@ export const RppAuditPanel = ({
 
       setReport(finalReport);
       setIgnoredIds(nextIgnored);
+      setFixedIds([]);
       if (wasTruncated) {
         setAiNotice('Sebagian respons AI sempat terpotong; temuan yang utuh tetap berhasil dipulihkan.');
       }
-      savePersistedAudit(pertemuan.id, { report: finalReport, ignoredIds: nextIgnored });
+      savePersistedAudit(pertemuan.id, { report: finalReport, ignoredIds: nextIgnored, fixedIds: [] });
     } catch (err: any) {
       const errMsg = err?.message || 'Terjadi kesalahan jaringan saat Audit Mendalam AI. Kuota tidak dipotong.';
       const errReport: AuditReport = {
@@ -389,7 +402,7 @@ export const RppAuditPanel = ({
       : [...ignoredIds, findingId];
     setIgnoredIds(nextIgnored);
     setSelectedIds((prev) => prev.filter((id) => id !== findingId));
-    savePersistedAudit(pertemuan.id, { report, ignoredIds: nextIgnored });
+    savePersistedAudit(pertemuan.id, { report, ignoredIds: nextIgnored, fixedIds });
   };
 
   const handleToggleSelect = (findingId: string) => {
@@ -454,8 +467,7 @@ export const RppAuditPanel = ({
       const patches = parseFixPatchesFromResponse(rawResult?.patches, targetSections);
       if (patches.length === 0) {
         setFixError(
-          rawResult?.reply ||
-            'AI tidak menghasilkan perubahan yang valid pada bagian terkait. Coba lagi atau revisi manual.',
+          'AI tidak mengirimkan perubahan terstruktur yang bisa diterapkan (dokumen belum berubah). Silakan coba klik Perbaiki lagi atau edit langsung pada dokumen.',
         );
         return;
       }
@@ -475,12 +487,20 @@ export const RppAuditPanel = ({
     }
   };
 
+  const markFindingsAsFixed = (idsToMark: string[]) => {
+    if (!pertemuan || !report || idsToMark.length === 0) return;
+    const nextFixed = Array.from(new Set([...fixedIds, ...idsToMark]));
+    setFixedIds(nextFixed);
+    setSelectedIds((prev) => prev.filter((id) => !idsToMark.includes(id)));
+    savePersistedAudit(pertemuan.id, { report, ignoredIds, fixedIds: nextFixed });
+  };
+
   const handleApproveSinglePatch = (patch: AuditFixPatch) => {
     if (!onApplyAuditPatches || !pendingFix) return;
     onApplyAuditPatches([patch]);
     const remaining = pendingFix.patches.filter((p) => p.key !== patch.key);
     if (remaining.length === 0) {
-      setSelectedIds((prev) => prev.filter((id) => !pendingFix.sourceFindingIds.includes(id)));
+      markFindingsAsFixed(pendingFix.sourceFindingIds);
       setPendingFix(null);
     } else {
       setPendingFix({ ...pendingFix, patches: remaining });
@@ -496,23 +516,28 @@ export const RppAuditPanel = ({
   const handleApproveAllPatches = () => {
     if (!onApplyAuditPatches || !pendingFix) return;
     onApplyAuditPatches(pendingFix.patches);
-    setSelectedIds((prev) => prev.filter((id) => !pendingFix.sourceFindingIds.includes(id)));
+    markFindingsAsFixed(pendingFix.sourceFindingIds);
     setPendingFix(null);
   };
 
   const visibleFindings = useMemo(() => {
     if (!report) return [];
     const ignoredSet = new Set(ignoredIds);
+    const fixedSet = new Set(fixedIds);
     return [...report.findings]
-      .filter((f) => (showIgnored ? true : !ignoredSet.has(f.id)))
+      .filter((f) => {
+        if (ignoredSet.has(f.id)) return showIgnored;
+        if (fixedSet.has(f.id)) return showFixed;
+        return true;
+      })
       .filter((f) => (severityFilter === 'all' ? true : f.severity === severityFilter))
       .sort((a, b) => {
-        const aIgn = ignoredSet.has(a.id) ? 1 : 0;
-        const bIgn = ignoredSet.has(b.id) ? 1 : 0;
-        if (aIgn !== bIgn) return aIgn - bIgn;
+        const aDismissed = ignoredSet.has(a.id) || fixedSet.has(a.id) ? 1 : 0;
+        const bDismissed = ignoredSet.has(b.id) || fixedSet.has(b.id) ? 1 : 0;
+        if (aDismissed !== bDismissed) return aDismissed - bDismissed;
         return SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
       });
-  }, [report, ignoredIds, showIgnored, severityFilter]);
+  }, [report, ignoredIds, fixedIds, showIgnored, showFixed, severityFilter]);
 
   const handleJump = (finding: AuditFinding, overrideTab?: AuditDocTab, overrideQuote?: string) => {
     const tab = overrideTab ?? finding.targets?.[0]?.tab ?? inferTabFromBagian(finding.bagian);
@@ -729,22 +754,37 @@ export const RppAuditPanel = ({
                       ))}
                     </div>
 
-                    {counts.totalIgnored > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowIgnored((v) => !v)}
-                        className="text-[11px] font-semibold text-muted-foreground hover:text-foreground underline"
-                      >
-                        {showIgnored
-                          ? 'Sembunyikan diabaikan'
-                          : `Lihat diabaikan (${counts.totalIgnored})`}
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {counts.totalFixed > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFixed((v) => !v)}
+                          className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 underline"
+                        >
+                          {showFixed
+                            ? 'Sembunyikan diperbaiki'
+                            : `Sudah diperbaiki (${counts.totalFixed})`}
+                        </button>
+                      )}
+                      {counts.totalIgnored > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowIgnored((v) => !v)}
+                          className="text-[11px] font-semibold text-muted-foreground hover:text-foreground underline"
+                        >
+                          {showIgnored
+                            ? 'Sembunyikan diabaikan'
+                            : `Lihat diabaikan (${counts.totalIgnored})`}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Bar Perbaiki yang dipilih (1 panggilan AI) */}
                   {onApplyAuditPatches && counts.totalActive > 0 && (() => {
-                    const selectableFindings = visibleFindings.filter((f) => !ignoredIds.includes(f.id));
+                    const selectableFindings = visibleFindings.filter(
+                      (f) => !ignoredIds.includes(f.id) && !fixedIds.includes(f.id),
+                    );
                     const selectedFindings = selectableFindings.filter((f) => selectedIds.includes(f.id));
                     const allSelected =
                       selectableFindings.length > 0 &&
@@ -926,6 +966,7 @@ export const RppAuditPanel = ({
               <div className="space-y-2.5">
                 {visibleFindings.map((finding) => {
                   const isIgnored = ignoredIds.includes(finding.id);
+                  const isFixed = fixedIds.includes(finding.id);
                   const style = SEVERITY_STYLE[finding.severity];
                   const primaryTab =
                     finding.targets?.[0]?.tab ?? inferTabFromBagian(finding.bagian);
@@ -933,14 +974,14 @@ export const RppAuditPanel = ({
                   return (
                     <div
                       key={finding.id}
-                      className={`rounded-lg border border-border border-l-4 ${style.borderClass} bg-card p-3 space-y-2 transition-opacity ${
-                        isIgnored ? 'opacity-60' : ''
+                      className={`rounded-lg border border-border border-l-4 ${isFixed ? 'border-l-emerald-500' : style.borderClass} bg-card p-3 space-y-2 transition-opacity ${
+                        isIgnored || isFixed ? 'opacity-65' : ''
                       }`}
                     >
                       {/* Baris badge */}
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {onApplyAuditPatches && !isIgnored && (
+                          {onApplyAuditPatches && !isIgnored && !isFixed && (
                             <input
                               type="checkbox"
                               checked={selectedIds.includes(finding.id)}
@@ -960,6 +1001,11 @@ export const RppAuditPanel = ({
                           <span className="px-1.5 py-0.5 text-[10px] font-medium rounded border border-border text-muted-foreground">
                             {finding.source === 'kode' ? 'Cek Kode' : 'Audit AI'}
                           </span>
+                          {isFixed && (
+                            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
+                              ✓ Sudah diperbaiki
+                            </span>
+                          )}
                           {isIgnored && (
                             <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-700">
                               Diabaikan
@@ -1034,7 +1080,7 @@ export const RppAuditPanel = ({
                             Lihat
                           </button>
 
-                          {onApplyAuditPatches && !isIgnored && (
+                          {onApplyAuditPatches && !isIgnored && !isFixed && (
                             <button
                               type="button"
                               disabled={isFixing}
@@ -1056,23 +1102,25 @@ export const RppAuditPanel = ({
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleToggleIgnore(finding.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                        >
-                          {isIgnored ? (
-                            <>
-                              <RotateCcw className="w-3 h-3" />
-                              Pulihkan
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff className="w-3 h-3" />
-                              Abaikan
-                            </>
-                          )}
-                        </button>
+                        {!isFixed && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleIgnore(finding.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                          >
+                            {isIgnored ? (
+                              <>
+                                <RotateCcw className="w-3 h-3" />
+                                Pulihkan
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-3 h-3" />
+                                Abaikan
+                              </>
+                            )}
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

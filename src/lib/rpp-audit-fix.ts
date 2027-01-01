@@ -268,7 +268,7 @@ export function buildBatchFixInstruction(
 ): string {
   const header = [
     `Perbaiki HANYA masalah audit berikut pada Pertemuan ${pertemuan.nomor} (alokasi waktu tepat ${pertemuan.durasiMenit} menit, Mapel: ${formData.mataPelajaran || '-'}, Materi: ${formData.materi || '-'}, Kelas/Fase: ${formData.kelas || '-'} / Fase ${formData.fase || '-'}).`,
-    'Jangan ubah bagian yang tidak bermasalah dan pertahankan struktur JSON asli setiap seksi.',
+    'Jangan ubah bagian yang tidak bermasalah, pertahankan struktur JSON asli setiap seksi, dan WAJIB gunakan key di dalam "patches" PERSIS sama seperti key seksi yang diberikan (termasuk prefiks seperti "asesmen::..." atau "lkpd::...").',
     '',
     'DAFTAR TEMUAN YANG HARUS DIPERBAIKI:',
   ];
@@ -296,15 +296,33 @@ export function parseFixPatchesFromResponse(
 ): AuditFixPatch[] {
   if (!rawPatches || typeof rawPatches !== 'object') return [];
   const sectionMap = new Map(targetSections.map((s) => [s.key, s]));
+
+  // Fallback pencocokan jika AI mengembalikan key tanpa prefiks `tab::` (mis. "asesmen_akhir.soal")
+  const bySectionPath = new Map<string, AuditFixSection | null>();
+  const byLeafPath = new Map<string, AuditFixSection | null>();
+  for (const s of targetSections) {
+    bySectionPath.set(s.sectionPath, bySectionPath.has(s.sectionPath) ? null : s);
+    const leaf = s.sectionPath.split('.').pop() || s.sectionPath;
+    byLeafPath.set(leaf, byLeafPath.has(leaf) ? null : s);
+  }
+
+  const seenKeys = new Set<string>();
   const patches: AuditFixPatch[] = [];
 
-  for (const [key, rawNewVal] of Object.entries(rawPatches)) {
-    const sec = sectionMap.get(key);
-    if (!sec) continue;
+  for (const [rawKey, rawNewVal] of Object.entries(rawPatches)) {
+    const cleanKey = rawKey.trim();
+    const sec =
+      sectionMap.get(cleanKey) ??
+      bySectionPath.get(cleanKey) ??
+      byLeafPath.get(cleanKey) ??
+      null;
+    if (!sec || seenKeys.has(sec.key)) continue;
+
     const restored = restoreImagesDeep(rawNewVal, sec.value);
     if (!isCompatiblePatchType(sec.value, restored)) continue;
     if (JSON.stringify(restored) === JSON.stringify(sec.value)) continue;
 
+    seenKeys.add(sec.key);
     patches.push({
       key: sec.key,
       tab: sec.tab,

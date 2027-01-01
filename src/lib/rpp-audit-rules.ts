@@ -108,6 +108,7 @@ export interface PertemuanAuditInput {
 export interface PersistedAuditEntry {
   report: AuditReport;
   ignoredIds: string[];
+  fixedIds?: string[];
 }
 
 // ─── Helper Parsing & Kalkulasi ───────────────────────────────────────────────
@@ -1459,6 +1460,7 @@ export function loadPersistedAudit(pertemuanId: string): PersistedAuditEntry | n
     return {
       report: parsed.report,
       ignoredIds: Array.isArray(parsed.ignoredIds) ? parsed.ignoredIds : [],
+      fixedIds: Array.isArray(parsed.fixedIds) ? parsed.fixedIds : [],
     };
   } catch {
     return null;
