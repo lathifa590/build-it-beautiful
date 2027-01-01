@@ -27,8 +27,8 @@ const faqs = [
     answer: 'Ya, seluruh dokumen dirancang menyesuaikan regulasi terbaru Kurikulum Merdeka (Kemdikbudristek) dan KBC (Kemenag).',
   },
   {
-    question: 'Apakah dokumen bisa diedit dan diunduh?',
-    answer: 'Tentu! Anda bisa mengedit manual, merevisi bagian tertentu lewat fitur Revisi via Chat AI (lengkap dengan Review Diff Terima/Tolak, Undo, & Input Suara), lalu memilih dari 6 layout tampilan dengan Live Preview WYSIWYG sebelum mengunduh ke Word (.docx) maupun PDF.',
+    question: 'Apakah dokumen bisa diaudit, diedit, dan diunduh?',
+    answer: 'Tentu! Anda bisa memeriksa kualitas RPP lewat fitur Audit RPP (Audit Cepat gratis + Audit Mendalam AI lengkap dengan tombol Perbaiki & Review Diff), merevisi lewat Chat AI atau edit manual, lalu memilih dari 9 layout tampilan (termasuk Dual-Mode Guru & Siswa, Ringkasan 1 Halaman A4, dan Panduan Mengajar) dengan Live Preview WYSIWYG sebelum mengunduh ke Word (.docx) maupun PDF.',
   },
 ];
 

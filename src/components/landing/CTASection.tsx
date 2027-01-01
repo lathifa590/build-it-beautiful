@@ -24,13 +24,19 @@ const PRICING_FEATURES: PricingFeature[] = [
     pro: true,
   },
   {
+    label: 'Audit RPP Otomatis (Audit Cepat Gratis + AI & Perbaiki)',
+    lite: true,
+    standar: true,
+    pro: true,
+  },
+  {
     label: 'Revisi RPP via Chat AI (Review Diff & Undo)',
     lite: true,
     standar: true,
     pro: true,
   },
   {
-    label: '6 Pilihan Layout + Live Preview Export (Word/PDF)',
+    label: '9 Pilihan Layout (Dual-Mode Guru/Siswa, 1 Hal, Quick Guide)',
     lite: true,
     standar: true,
     pro: true,

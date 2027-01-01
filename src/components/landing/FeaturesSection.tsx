@@ -18,7 +18,8 @@ import {
   GraduationCap, 
   Target, 
   Heart,
-  Pencil
+  Pencil,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -266,10 +267,10 @@ export const FeaturesSection: React.FC = () => {
             <div className="p-5 md:p-6 flex-1 flex flex-col justify-between">
               <div>
                 <h3 className="text-lg md:text-xl font-bold text-foreground mb-2">
-                  6 Pilihan Layout + Live Preview Export
+                  9 Pilihan Layout + Live Preview Export
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                  Pilih tampilan <strong>Tabel Lengkap</strong>, <strong>Minimalis Bersih</strong>, <strong>Ringkasan 1 Halaman</strong>, hingga <strong>Panduan Mengajar</strong> dengan Live Preview WYSIWYG &amp; mode Fullscreen sebelum unduh Word (.docx) atau PDF lengkap Kop Sekolah.
+                  Pilih <strong>Dual-Mode (Guru &amp; Lembar Siswa)</strong>, <strong>Formal Kurikulum Merdeka</strong>, <strong>Modern Editorial</strong>, <strong>Ringkasan 1 Halaman A4</strong>, hingga <strong>Panduan Mengajar (Quick Guide)</strong> dengan Live Preview WYSIWYG &amp; mode Fokus Preview sebelum unduh Word/PDF.
                 </p>
               </div>
               <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer">
@@ -524,6 +525,14 @@ export const FeaturesSection: React.FC = () => {
               <div>
                 <h4 className="font-bold text-sm text-foreground">Regenerate per Tab</h4>
                 <p className="text-xs text-muted-foreground">Ubah modul tanpa merusak data LKPD atau asesmen yang sudah pas.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/40 border border-border/60">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-bold text-sm text-foreground">Audit RPP 2 Lapis &amp; Perbaiki 1-Klik</h4>
+                <p className="text-xs text-muted-foreground">Cek otomatis kecocokan menit, kepadatan TP, skor, keselarasan TP↔Asesmen, hingga perbaiki banyak temuan sekaligus via Review Diff.</p>
               </div>
             </div>
 

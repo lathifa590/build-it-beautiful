@@ -3,9 +3,9 @@ import { Zap, Clock, FileCheck, Brain, FileDown, BadgeCheck, Globe, Monitor } fr
 const reasons = [
   {
     icon: Brain,
-    title: 'AI Cerdas',
-    description: 'Didukung oleh Gemini 2.5 Pro, AI tercanggih dari Google untuk menghasilkan konten berkualitas tinggi.',
-    highlight: 'Gemini 2.5 Pro',
+    title: 'AI Generasi Terbaru',
+    description: 'Didukung model AI terkini (Gemini, OpenAI, & Grok) dengan auto-failover agar pembuatan dan audit modul selalu cepat, stabil, dan berkualitas.',
+    highlight: 'Multi-Model AI',
   },
   {
     icon: Clock,
