@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildPertemuanContext } from "./pertemuan-context.ts";
 import { buildAuditRppPrompts, recoverTruncatedAuditFindings } from "./audit-rpp-prompt.ts";
 import { sanitizeJsonResponse, extractJsonFromResponse, parseGeneratedJson } from "../_shared/json-parser.ts";
-import { GEMINI_MODEL_CHAIN, discoverAvailableGeminiModels, isVertexExpressKey, withModelThinkingConfig } from "../_shared/gemini-models.ts";
+import { GEMINI_MODEL_CHAIN, discoverAvailableGeminiModels, getGeminiGenerateEndpoint, withModelThinkingConfig } from "../_shared/gemini-models.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -435,8 +435,8 @@ serve(async (req) => {
     // Determine endpoint based on which key we're using
     // Native Gemini API for user keys, Lovable AI gateway for default (GEMINI_MODEL_CHAIN imported from _shared/gemini-models.ts)
     
-    const getGeminiEndpoint = (model: string, key: string) => 
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+    const getGeminiEndpoint = (model: string, key: string) =>
+      getGeminiGenerateEndpoint(model, key);
     
     // Helper: Parse Gemini error untuk pesan yang lebih akurat
     const parseGeminiError = (statusCode: number, errorText: string): { errorCode: string; message: string; isModelNotFound?: boolean } => {
@@ -928,17 +928,9 @@ serve(async (req) => {
       if (!testResponse.ok) {
         const errorText = await testResponse.text();
         console.error("API test failed:", errorText);
-        
-        // Deteksi apakah ada key Vertex AI Express (AQ.*) yang tidak cocok dengan AI Studio
-        const hasVertexKey = (userKeyPool.length > 0
-          ? userKeyPool.some((k) => k.provider === "gemini" && isVertexExpressKey(k.key))
-          : (apiKey ? isVertexExpressKey(apiKey) : false));
 
         // Gunakan helper parseGeminiError
-        let { errorCode, message } = parseGeminiError(testResponse.status, errorText);
-        if (hasVertexKey && (testResponse.status === 404 || testResponse.status === 400 || testResponse.status === 401 || testResponse.status === 403)) {
-          message = "Terdeteksi API Key berawalan 'AQ.' (Vertex AI / Google Cloud). Gunakan API Key dari Google AI Studio (aistudio.google.com/apikey) yang berawalan 'AIza...', lalu hapus key 'AQ.' tersebut.";
-        }
+        const { errorCode, message } = parseGeminiError(testResponse.status, errorText);
         
         const isAllQuotaExhausted = testResponse.status === 429 || testResponse.status === 404;
         

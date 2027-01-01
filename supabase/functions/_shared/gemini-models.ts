@@ -39,6 +39,19 @@ export function withModelThinkingConfig(
 export const isVertexExpressKey = (key: string): boolean => key.trim().startsWith("AQ.");
 
 /**
+ * Resolves the appropriate Gemini REST generateContent endpoint based on API key format:
+ * - `AQ.*` (Vertex AI Express Mode / modern Google AI auth key): uses global aiplatform endpoint
+ * - `AIza*` (Google AI Studio standard key): uses generativelanguage v1beta endpoint
+ */
+export function getGeminiGenerateEndpoint(model: string, apiKey: string): string {
+  const trimmed = apiKey.trim();
+  if (isVertexExpressKey(trimmed)) {
+    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(trimmed)}`;
+  }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(trimmed)}`;
+}
+
+/**
  * Calls Gemini generateContent with automatic fallback across GEMINI_MODEL_CHAIN on 404/429/503,
  * with minimal thinkingConfig for low latency and automatic 400 retry without thinkingConfig.
  */
@@ -49,7 +62,7 @@ export async function fetchGeminiWithFallback(
 ): Promise<Response> {
   let lastResp: Response | null = null;
   for (const model of GEMINI_MODEL_CHAIN) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const url = getGeminiGenerateEndpoint(model, apiKey);
     const bodyWithThinking = withModelThinkingConfig(body, model, thinkingLevel);
     let resp = await fetch(url, {
       method: "POST",
@@ -76,6 +89,7 @@ export async function fetchGeminiWithFallback(
  * Returns candidate text-generation Flash models available on the given API key.
  */
 export async function discoverAvailableGeminiModels(apiKey: string): Promise<string[]> {
+  if (isVertexExpressKey(apiKey)) return [];
   try {
     const resp = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,

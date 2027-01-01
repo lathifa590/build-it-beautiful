@@ -1,5 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { GEMINI_MODEL_CHAIN as MODEL_CHAIN } from '../_shared/gemini-models.ts';
+import { GEMINI_MODEL_CHAIN as MODEL_CHAIN, getGeminiGenerateEndpoint } from '../_shared/gemini-models.ts';
 
 const SYSTEM_PROMPT = `You are a Master Image Prompt Engineer for Indonesian K-12 educational materials (worksheets, question banks, teaching materials).
 
@@ -62,7 +62,7 @@ function buildUserPrompt(body: Body): string {
 }
 
 async function callGemini(apiKey: string, model: string, userPrompt: string, temperature: number) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const url = getGeminiGenerateEndpoint(model, apiKey);
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

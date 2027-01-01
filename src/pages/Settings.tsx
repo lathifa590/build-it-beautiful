@@ -22,7 +22,7 @@ interface UserApiKey {
 }
 
 const PROVIDER_INFO: Record<Provider, { label: string; placeholder: string; url: string; color: string; emoji: string }> = {
-  gemini: { label: 'Gemini (Google)', placeholder: 'AIzaSy...', url: 'https://aistudio.google.com/apikey', color: 'bg-blue-100 text-blue-700 border-blue-300', emoji: '✨' },
+  gemini: { label: 'Gemini (Google)', placeholder: 'AIzaSy... atau AQ.Ab8...', url: 'https://aistudio.google.com/apikey', color: 'bg-blue-100 text-blue-700 border-blue-300', emoji: '✨' },
   grok:   { label: 'GROK (xAI)',      placeholder: 'xai-...',   url: 'https://console.x.ai/team/default/api-keys', color: 'bg-purple-100 text-purple-700 border-purple-300', emoji: '🤖' },
   openai: { label: 'OpenAI',           placeholder: 'sk-...',    url: 'https://platform.openai.com/api-keys', color: 'bg-green-100 text-green-700 border-green-300', emoji: '🧠' },
 };
@@ -88,14 +88,6 @@ const Settings = () => {
     const trimmedKey = newKeyValue.trim();
     if (!trimmedKey) {
       toast({ title: 'Error', description: 'API Key tidak boleh kosong', variant: 'destructive' });
-      return;
-    }
-    if (newKeyProvider === 'gemini' && trimmedKey.startsWith('AQ.')) {
-      toast({
-        title: 'Format API Key Salah (Vertex AI)',
-        description: "Key berawalan 'AQ.' berasal dari Google Cloud / Vertex AI. Buat API Key di Google AI Studio (aistudio.google.com/apikey) yang berawalan 'AIza...'.",
-        variant: 'destructive',
-      });
       return;
     }
     setIsAdding(true);
@@ -279,8 +271,8 @@ const Settings = () => {
                             </div>
                             {key.label && <div className="text-xs text-muted-foreground truncate">{key.label}</div>}
                             {p === 'gemini' && key.api_key.trim().startsWith('AQ.') && (
-                              <div className="text-[11px] text-destructive font-semibold mt-0.5">
-                                ⚠️ Key 'AQ.' (Vertex AI) tidak didukung — ganti dengan key AI Studio ('AIza...')
+                              <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                                ✓ Format Vertex AI Express (AQ.) — otomatis diarahkan ke endpoint Vertex
                               </div>
                             )}
                           </div>
@@ -338,8 +330,8 @@ const Settings = () => {
               </button>
             </div>
             {newKeyProvider === 'gemini' && newKeyValue.trim().startsWith('AQ.') && (
-              <div className="p-2.5 rounded-md bg-destructive/10 border border-destructive/40 text-xs text-destructive font-medium">
-                ⚠️ Key berawalan <code>AQ.</code> adalah key Vertex AI / Google Cloud, bukan Google AI Studio. Ambil key berawalan <code>AIza...</code> dari tautan AI Studio di bawah.
+              <div className="p-2.5 rounded-md bg-emerald-50 border border-emerald-300 text-xs text-emerald-800 font-medium">
+                ✓ Format API Key <code>AQ.</code> (Vertex AI Express / Google baru) terdeteksi dan didukung otomatis oleh sistem.
               </div>
             )}
             <input
